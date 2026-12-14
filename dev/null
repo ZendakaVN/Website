@@ -1,0 +1,163 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4";
+import md5 from "npm:md5";
+const PARTNER_ID = Deno.env.get("TSR_PARTNER_ID");
+const PARTNER_KEY = Deno.env.get("TSR_PARTNER_KEY");
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const PROJECT_REF = Deno.env.get("PROJECT_REF");
+const ALLOWED_ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+function corsHeaders(req) {
+  const origin = req.headers.get("origin") ?? "";
+  const base = {
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Max-Age": "86400",
+    Vary: "Origin"
+  };
+  if (ALLOWED_ORIGINS.length === 0) return { ...base, "Access-Control-Allow-Origin": "*" };
+  if (ALLOWED_ORIGINS.includes(origin)) return { ...base, "Access-Control-Allow-Origin": origin };
+  return base;
+}
+const TELCOS = /* @__PURE__ */ new Set(["VIETTEL", "VINAPHONE", "MOBIFONE", "VNMOBI", "ZING", "GARENA"]);
+const AMOUNTS = /* @__PURE__ */ new Set([
+  5e3,
+  1e4,
+  2e4,
+  3e4,
+  5e4,
+  1e5,
+  2e5,
+  3e5,
+  5e5,
+  1e6
+]);
+const CARD_RE = /^[A-Za-z0-9]{6,30}$/;
+function json(req, body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders(req), "Content-Type": "application/json" }
+  });
+}
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders(req) });
+  }
+  if (req.method !== "POST") {
+    return json(req, { success: false, message: "Method not allowed" }, 405);
+  }
+  try {
+    if (!PARTNER_ID || !PARTNER_KEY || !PROJECT_REF) {
+      console.error("Missing TSR_PARTNER_ID / TSR_PARTNER_KEY / PROJECT_REF");
+      return json(req, { success: false, message: "H\u1EC7 th\u1ED1ng n\u1EA1p th\u1EBB ch\u01B0a \u0111\u01B0\u1EE3c c\u1EA5u h\xECnh" }, 500);
+    }
+    const authHeader = req.headers.get("Authorization") ?? "";
+    if (!authHeader.startsWith("Bearer ")) {
+      return json(req, { success: false, message: "B\u1EA1n c\u1EA7n \u0111\u0103ng nh\u1EADp" }, 401);
+    }
+    const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+    if (!token) {
+      return json(req, { success: false, message: "B\u1EA1n c\u1EA7n \u0111\u0103ng nh\u1EADp" }, 401);
+    }
+    const supabaseAuth = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: authHeader } },
+      auth: { persistSession: false }
+    });
+    const { data: { user }, error: authError } = await supabaseAuth.auth.getUser(token);
+    if (authError || !user) {
+      return json(req, { success: false, message: "Phi\xEAn \u0111\u0103ng nh\u1EADp kh\xF4ng h\u1EE3p l\u1EC7" }, 401);
+    }
+    const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { persistSession: false }
+    });
+    const body = await req.json().catch(() => null);
+    const telco = String(body?.telco ?? "").trim().toUpperCase();
+    const serial = String(body?.serial ?? "").trim();
+    const code = String(body?.code ?? "").trim();
+    const amount = Number(body?.amount);
+    if (!TELCOS.has(telco) || !CARD_RE.test(serial) || !CARD_RE.test(code) || !AMOUNTS.has(amount)) {
+      return json(req, { success: false, message: "Th\xF4ng tin th\u1EBB kh\xF4ng h\u1EE3p l\u1EC7" }, 400);
+    }
+    const since = new Date(Date.now() - 3e4).toISOString();
+    const { count, error: countErr } = await supabaseAdmin.from("card_recharges").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "pending").gte("created_at", since);
+    if (countErr) {
+      console.error("Rate-limit query error:", countErr.message);
+      return json(req, { success: false, message: "Vui l\xF2ng th\u1EED l\u1EA1i sau" }, 500);
+    }
+    if ((count ?? 0) > 0) {
+      return json(req, { success: false, message: "B\u1EA1n v\u1EEBa g\u1EEDi th\u1EBB, vui l\xF2ng ch\u1EDD 30 gi\xE2y" }, 429);
+    }
+    const requestId = crypto.randomUUID();
+    const { error: insertError } = await supabaseAdmin.from("card_recharges").insert({
+      user_id: user.id,
+      network: telco,
+      denomination: amount,
+      serial,
+      pin: code,
+      request_id: requestId,
+      status: "pending",
+      credited_amount: 0,
+      discount_rate: 0,
+      api_response: null,
+      created_at: (/* @__PURE__ */ new Date()).toISOString()
+    });
+    if (insertError) {
+      console.error("Insert error:", insertError.message);
+      return json(req, { success: false, message: "Kh\xF4ng l\u01B0u \u0111\u01B0\u1EE3c giao d\u1ECBch" }, 500);
+    }
+    const sign = md5(PARTNER_KEY + code + "charging" + PARTNER_ID + requestId + serial + telco);
+    const form = new URLSearchParams({
+      partner_id: PARTNER_ID,
+      command: "charging",
+      telco,
+      amount: String(amount),
+      serial,
+      code,
+      request_id: requestId,
+      sign,
+      callback_url: `https://${PROJECT_REF}.supabase.co/functions/v1/tsr-webhook`
+    });
+    let tsrResult;
+    try {
+      const res = await fetch("https://thesieure.com/chargingws/v2", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: form.toString(),
+        signal: AbortSignal.timeout(2e4)
+      });
+      const raw = await res.text();
+      try {
+        tsrResult = JSON.parse(raw);
+      } catch {
+        console.error("TSR non-JSON:", res.status, raw.slice(0, 200));
+        throw new Error("bad gateway response");
+      }
+    } catch (err) {
+      console.error("Gateway error:", err.message);
+      await supabaseAdmin.from("card_recharges").update({ status: "failed", failure_reason: "Kh\xF4ng k\u1EBFt n\u1ED1i \u0111\u01B0\u1EE3c c\u1ED5ng th\u1EBB", updated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("request_id", requestId);
+      return json(req, { success: false, message: "C\u1ED5ng th\u1EBB kh\xF4ng ph\u1EA3n h\u1ED3i, vui l\xF2ng th\u1EED l\u1EA1i" }, 502);
+    }
+    const status = Number(tsrResult.status);
+    const message = String(tsrResult.message ?? "");
+    const accepted = status === 99 || status === 1 || status === 2;
+    if (!accepted) {
+      await supabaseAdmin.from("card_recharges").update({
+        status: "failed",
+        failure_reason: message || `C\u1ED5ng tr\u1EA3 m\xE3 ${status}`,
+        api_response: tsrResult,
+        updated_at: (/* @__PURE__ */ new Date()).toISOString()
+      }).eq("request_id", requestId);
+    }
+    console.log("card-recharge:", { requestId, telco, amount, status });
+    return json(req, {
+      success: accepted,
+      status: accepted ? 99 : status,
+      message: accepted ? "\u0110\xE3 g\u1EEDi th\u1EBB, \u0111ang ch\u1EDD duy\u1EC7t" : message || "G\u1EEDi th\u1EBB th\u1EA5t b\u1EA1i",
+      request_id: requestId
+    });
+  } catch (error) {
+    console.error("card-recharge error:", error.message);
+    return json(req, { success: false, message: "C\xF3 l\u1ED7i x\u1EA3y ra, vui l\xF2ng th\u1EED l\u1EA1i" }, 500);
+  }
+});
