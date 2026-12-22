@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 declare global {
   interface Window {
@@ -19,9 +19,25 @@ interface TurnstileWidgetProps {
 
 const SCRIPT_ID = "cf-turnstile-script";
 
-export function TurnstileWidget({ onVerify, onExpire, resetKey = 0, theme = "auto" }: TurnstileWidgetProps) {
+export function TurnstileWidget({ onVerify, onExpire, resetKey = 0, theme }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
+  // Không truyền theme thì lấy theo theme đang áp dụng trên trang (html.dark / html.light),
+  // nhờ vậy captcha tự đổi sáng/tối khớp với theme người dùng.
+  const [pageTheme, setPageTheme] = useState<"light" | "dark">(() =>
+    typeof document !== "undefined" && document.documentElement.classList.contains("dark") ? "dark" : "light"
+  );
+  const effectiveTheme = theme ?? pageTheme;
+
+  useEffect(() => {
+    if (theme) return;
+    const root = document.documentElement;
+    const sync = () => setPageTheme(root.classList.contains("dark") ? "dark" : "light");
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, [theme]);
   // Giữ callback mới nhất mà không cần render lại widget
   const onVerifyRef = useRef(onVerify);
   const onExpireRef = useRef(onExpire);
@@ -48,7 +64,7 @@ export function TurnstileWidget({ onVerify, onExpire, resetKey = 0, theme = "aut
       removeWidget();
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: siteKey,
-        theme,
+        theme: effectiveTheme,
         callback: (token: string) => onVerifyRef.current(token),
         "expired-callback": () => onExpireRef.current?.(),
         "error-callback": () => onExpireRef.current?.(),
@@ -77,7 +93,7 @@ export function TurnstileWidget({ onVerify, onExpire, resetKey = 0, theme = "aut
     return () => {
       removeWidget();
     };
-  }, [siteKey, theme]);
+  }, [siteKey, effectiveTheme]);
 
   useEffect(() => {
     if (resetKey > 0 && widgetIdRef.current && window.turnstile) {

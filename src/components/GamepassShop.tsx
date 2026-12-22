@@ -1,6 +1,33 @@
-import { Lock } from "lucide-react";
+import { Lock, Sparkles } from "lucide-react";
+import { useVipTheme } from "@/context/VipThemeContext";
+import { VipEmptyState, VipPageHeader, VipPanel, VipStatusPill } from "@/components/vip/ui";
 
 export function GamepassShop() {
+  const { active: vip } = useVipTheme();
+
+  if (vip) {
+    return (
+      <section id="gamepass" className="vip-product">
+        <div className="vip-product-inner">
+          <VipPageHeader
+            icon={Sparkles}
+            eyebrow="Gamepass Roblox"
+            title={<>Mua <span className="vip-text-gold">Gamepass</span></>}
+            description="Mua gamepass cho các game Roblox yêu thích."
+            actions={<VipStatusPill tone="gold">Đang phát triển</VipStatusPill>}
+          />
+          <VipPanel icon={Lock} title="Chưa mở bán" subtitle="Khu vực này sẽ sớm có mặt trong không gian VIP của bạn.">
+            <VipEmptyState
+              icon={Lock}
+              title="Hiện chưa hỗ trợ"
+              description="Tính năng mua Gamepass đang được phát triển. Trong lúc chờ, bạn vẫn có thể nạp thẻ, mua Robux và đặt đơn cày ngay bên dưới."
+            />
+          </VipPanel>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section id="gamepass" className="container mx-auto px-4 py-10 sm:py-14">
       <div className="text-center mb-8">

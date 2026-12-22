@@ -1,0 +1,11 @@
+/* Gom toàn bộ CSS giao diện VIP vào một chunk riêng, chỉ được tải khi
+   tài khoản đã được server xác nhận VIP và người dùng bật giao diện VIP. */
+@import "./vip.css";
+@import "./vip-shell.css";
+@import "./vip-components.css";
+@import "./vip-home.css";
+@import "./vip-products.css";
+@import "./vip-pages.css";
+@import "./vip-motion.css";
+@import "./vip-light.css";
+@import "./vip-vibrant.css";

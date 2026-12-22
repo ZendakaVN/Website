@@ -14,5 +14,8 @@ export function checkinReward(date: Date) {
   return CHECKIN_REWARDS[(date.getDay() + 6) % 7];
 }
 
-// Gói auto điểm danh: 20.000₫ cho 1 năm.
-export const AUTO_CHECKIN_PRICE = 20000;
+// Gói auto điểm danh: 10.000₫ cho 1 năm.
+export const AUTO_CHECKIN_PRICE = 10000;
+
+// Gói VIP: 10.000₫ cho 1 tháng, bao gồm auto điểm danh và +0.5 Ƶ mỗi lần nhận thưởng.
+export const VIP_CHECKIN_PRICE = 10000;

@@ -1,0 +1,554 @@
+/* ==========================================================================
+   ZENDAKAVN — VIP HOME: Hero, Quick Actions, Exclusive Offers, Benefits
+   ========================================================================== */
+
+.vip-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 28px 16px 8px;
+}
+
+@media (min-width: 768px) {
+  .vip-hero {
+    padding: 48px 28px 14px;
+  }
+}
+
+.vip-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(760px 420px at 12% -10%, hsl(268 64% 36% / 0.34), transparent 64%),
+    radial-gradient(620px 360px at 92% 8%, hsl(44 78% 48% / 0.16), transparent 62%),
+    linear-gradient(180deg, hsl(230 44% 8% / 0.6), transparent 78%);
+  pointer-events: none;
+}
+
+.vip-hero-inner {
+  position: relative;
+  max-width: 1320px;
+  margin: 0 auto;
+  display: grid;
+  gap: 24px;
+  align-items: center;
+}
+
+@media (min-width: 1024px) {
+  .vip-hero-inner {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 40px;
+    min-height: 440px;
+  }
+}
+
+.vip-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.vip-hero-title {
+  margin: 0;
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: clamp(2rem, 7.2vw, 3.65rem);
+  font-weight: 900;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  color: hsl(var(--foreground));
+}
+
+.vip-hero-desc {
+  margin: 0;
+  max-width: 540px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: hsl(var(--vip-text-soft));
+}
+
+.vip-hero-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+}
+
+@media (max-width: 480px) {
+  .vip-hero-cta .vip-btn {
+    flex: 1 1 100%;
+  }
+}
+
+.vip-hero-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.vip-hero-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid hsl(44 60% 60% / 0.16);
+  background: linear-gradient(155deg, hsl(229 36% 12% / 0.82), hsl(230 42% 7% / 0.86));
+  min-width: 0;
+}
+
+.vip-hero-stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: hsl(var(--vip-text-muted));
+}
+
+.vip-hero-stat-label svg {
+  width: 11px;
+  height: 11px;
+  color: var(--vip-gold);
+  flex: none;
+}
+
+.vip-hero-stat-value {
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.2;
+  color: hsl(var(--foreground));
+  overflow-wrap: anywhere;
+}
+
+.vip-hero-stat-value.is-points {
+  color: var(--vip-gold-soft);
+}
+
+.vip-hero-card {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  perspective: 1200px;
+}
+
+.vip-hero-card .vip-membership {
+  animation: none;
+}
+
+@keyframes vip-card-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/* Họa tiết vòng sáng phía sau */
+.vip-hero-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.vip-hero-ring {
+  position: absolute;
+  border-radius: 999px;
+  border: 1px solid hsl(44 80% 64% / 0.16);
+}
+
+.vip-hero-ring-a {
+  width: 520px;
+  height: 520px;
+  right: -160px;
+  top: -200px;
+  border-style: dashed;
+}
+
+.vip-hero-ring-b {
+  width: 760px;
+  height: 760px;
+  right: -300px;
+  top: -330px;
+  border-color: hsl(268 72% 64% / 0.14);
+}
+
+.vip-hero-spark {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: hsl(46 94% 78%);
+  box-shadow: 0 0 10px 2px hsl(44 86% 64% / 0.55);
+}
+
+.vip-hero-spark-a { left: 8%; top: 22%; animation-delay: 0s; }
+.vip-hero-spark-b { left: 46%; top: 12%; animation-delay: 1.6s; opacity: 0.7; }
+.vip-hero-spark-c { right: 12%; bottom: 18%; animation-delay: 3.2s; opacity: 0.8; }
+
+@keyframes vip-spark-float {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.5; }
+  50% { transform: translate3d(6px, -14px, 0) scale(1.4); opacity: 1; }
+}
+
+/* ---------- Quick actions (bento) ---------- */
+.vip-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .vip-quick-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .vip-quick-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.vip-quick-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 132px;
+  padding: 15px;
+  border-radius: 18px;
+  border: 1px solid hsl(44 60% 60% / 0.16);
+  background:
+    linear-gradient(180deg, hsl(44 86% 78% / 0.05), transparent 40%),
+    linear-gradient(155deg, hsl(229 36% 12% / 0.94), hsl(230 42% 7% / 0.96));
+  color: hsl(var(--foreground));
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.28s var(--vip-ease), border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.vip-quick-tile::after {
+  content: "";
+  position: absolute;
+  inset: auto -30% -55% auto;
+  width: 150px;
+  height: 150px;
+  border-radius: 999px;
+  background: radial-gradient(circle, var(--tone-glow, hsl(44 80% 58% / 0.28)), transparent 68%);
+  opacity: 0.6;
+  transition: opacity 0.3s ease, transform 0.4s var(--vip-ease);
+  pointer-events: none;
+}
+
+.vip-tone-gold { --tone: var(--vip-gold); --tone-glow: hsl(44 84% 56% / 0.32); --tone-soft: hsl(46 92% 76%); }
+.vip-tone-violet { --tone: var(--vip-violet); --tone-glow: hsl(268 74% 56% / 0.36); --tone-soft: hsl(274 86% 80%); }
+.vip-tone-rose { --tone: var(--vip-rose); --tone-glow: hsl(342 78% 58% / 0.34); --tone-soft: hsl(344 88% 80%); }
+.vip-tone-emerald { --tone: var(--vip-emerald); --tone-glow: hsl(152 64% 44% / 0.34); --tone-soft: hsl(152 76% 72%); }
+
+.vip-quick-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  color: var(--tone-soft);
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+  background: color-mix(in srgb, var(--tone) 16%, transparent);
+  transition: transform 0.3s var(--vip-ease);
+}
+
+.vip-quick-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.vip-quick-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.vip-quick-title {
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: hsl(var(--foreground));
+}
+
+.vip-quick-desc {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: hsl(var(--vip-text-muted));
+}
+
+.vip-quick-arrow {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 16px;
+  height: 16px;
+  color: hsl(var(--vip-text-muted));
+  transition: transform 0.28s var(--vip-ease), color 0.28s ease;
+}
+
+@media (hover: hover) {
+  .vip-quick-tile:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--tone) 50%, transparent);
+    box-shadow: 0 22px 40px -26px hsl(0 0% 0% / 0.95), 0 0 30px -18px var(--tone);
+  }
+  .vip-quick-tile:hover .vip-quick-icon {
+    transform: scale(1.08) rotate(-4deg);
+  }
+  .vip-quick-tile:hover .vip-quick-arrow {
+    transform: translate(2px, -2px);
+    color: var(--tone-soft);
+  }
+}
+
+.vip-quick-tile:active {
+  transform: scale(0.98);
+}
+
+.vip-quick-tile:focus-visible {
+  outline: 2px solid var(--vip-gold);
+  outline-offset: 2px;
+}
+
+/* ---------- Exclusive offers ---------- */
+.vip-offers-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .vip-offers-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .vip-offers-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.vip-offer-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid hsl(44 60% 60% / 0.16);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--tone) 9%, transparent), transparent 38%),
+    linear-gradient(155deg, hsl(229 36% 12% / 0.96), hsl(230 42% 6% / 0.98));
+  overflow: hidden;
+  transition: transform 0.3s var(--vip-ease), border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.vip-offer-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--tone), transparent);
+  background-size: 200% 100%;
+}
+
+@keyframes vip-offer-line {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+.vip-offer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vip-offer-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  color: var(--tone-soft);
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+  background: color-mix(in srgb, var(--tone) 15%, transparent);
+}
+
+.vip-offer-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.vip-offer-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tone-soft);
+  border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+}
+
+.vip-offer-title {
+  margin: 0;
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: hsl(var(--foreground));
+}
+
+.vip-offer-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: hsl(var(--vip-text-muted));
+  flex: 1;
+}
+
+.vip-offer-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--tone) 38%, transparent);
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+  color: var(--tone-soft);
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.25s ease, transform 0.25s var(--vip-ease), border-color 0.25s ease;
+}
+
+.vip-offer-cta svg {
+  width: 15px;
+  height: 15px;
+  transition: transform 0.25s var(--vip-ease);
+}
+
+@media (hover: hover) {
+  .vip-offer-card:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--tone) 48%, transparent);
+    box-shadow: 0 26px 46px -28px hsl(0 0% 0% / 0.95), 0 0 34px -22px var(--tone);
+  }
+  .vip-offer-cta:hover {
+    background: color-mix(in srgb, var(--tone) 18%, transparent);
+  }
+  .vip-offer-cta:hover svg {
+    transform: translateX(3px);
+  }
+}
+
+.vip-offer-cta:active {
+  transform: scale(0.98);
+}
+
+/* ---------- VIP benefits ---------- */
+.vip-benefits-panel {
+  padding: 20px;
+}
+
+@media (min-width: 768px) {
+  .vip-benefits-panel {
+    padding: 30px;
+  }
+}
+
+.vip-benefits-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .vip-benefits-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .vip-benefits-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.vip-benefit {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid hsl(44 60% 60% / 0.12);
+  background: hsl(230 40% 7% / 0.55);
+  transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.25s var(--vip-ease);
+}
+
+.vip-benefit-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  flex: none;
+  color: var(--vip-gold-soft);
+  border: 1px solid hsl(44 76% 62% / 0.28);
+  background: linear-gradient(145deg, hsl(44 76% 58% / 0.16), hsl(268 60% 50% / 0.14));
+}
+
+.vip-benefit-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.vip-benefit-title {
+  margin: 0 0 3px;
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  color: hsl(var(--foreground));
+}
+
+.vip-benefit-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: hsl(var(--vip-text-muted));
+}
+
+@media (hover: hover) {
+  .vip-benefit:hover {
+    transform: translateY(-2px);
+    border-color: hsl(44 76% 62% / 0.3);
+    background: hsl(230 40% 9% / 0.65);
+  }
+}

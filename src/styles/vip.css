@@ -1,0 +1,555 @@
+/* ==========================================================================
+   ZENDAKAVN — GIAO DIỆN VIP TOÀN SITE
+   * Class `vip-active` gắn trên <html> sau khi SERVER xác nhận VIP còn hạn
+     và người dùng bật giao diện VIP. Tắt = gỡ class, mọi thứ trở lại bình thường.
+   * Chỉ dùng CSS thuần; animation ưu tiên transform/opacity; tự giảm/tắt trên
+     mobile và prefers-reduced-motion.
+   ========================================================================== */
+
+/* ---------- Design tokens ---------- */
+html.vip-active,
+html.vip-active:root {
+  --background: 228 44% 4%;
+  --foreground: 40 28% 93%;
+
+  --card: 229 34% 10%;
+  --card-foreground: 40 28% 93%;
+
+  --popover: 229 36% 8%;
+  --popover-foreground: 40 28% 93%;
+
+  --primary: 43 76% 58%;
+  --primary-foreground: 228 45% 5%;
+  --primary-glow: 190 72% 70%;
+
+  --secondary: 230 28% 14%;
+  --secondary-foreground: 40 28% 93%;
+
+  --muted: 230 24% 12%;
+  --muted-foreground: 228 15% 72%;
+
+  --accent: 268 72% 64%;
+  --accent-foreground: 0 0% 100%;
+
+  --success: 152 58% 48%;
+  --success-foreground: 228 45% 5%;
+
+  --warning: 43 76% 58%;
+  --warning-foreground: 228 45% 5%;
+
+  --destructive: 0 78% 62%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 230 26% 20%;
+  --input: 230 26% 17%;
+  --ring: 43 78% 60%;
+
+  --radius: 1.05rem;
+
+  /* Chữ phụ dùng chung; giao diện Sáng ghi đè để đủ tương phản trên nền sáng. */
+  --vip-text-soft: 228 16% 72%;
+  --vip-text-muted: 228 16% 68%;
+  --vip-text-dim: 228 16% 58%;
+
+  --gradient-primary: linear-gradient(135deg, hsl(46 82% 64%), hsl(36 72% 48%));
+  --gradient-hero: radial-gradient(ellipse at top, hsl(232 55% 20% / 0.75), transparent 62%),
+    linear-gradient(180deg, hsl(228 45% 5%), hsl(230 48% 3%));
+  --gradient-card: linear-gradient(155deg, hsl(229 34% 11%), hsl(230 38% 6%));
+  --gradient-gold: linear-gradient(135deg, hsl(48 86% 68%) 0%, hsl(40 74% 52%) 48%, hsl(32 64% 42%) 100%);
+  --gradient-accent: linear-gradient(135deg, hsl(268 72% 64%), hsl(190 72% 68%));
+
+  --shadow-glow: 0 0 36px hsl(43 76% 58% / 0.22);
+  --shadow-card: 0 18px 40px -24px hsl(0 0% 0% / 0.9);
+  --shadow-elevated: 0 24px 60px -28px hsl(43 70% 45% / 0.4);
+
+  --sidebar-background: 229 38% 8%;
+  --sidebar-foreground: 40 28% 93%;
+  --sidebar-primary: 43 76% 58%;
+  --sidebar-primary-foreground: 228 45% 5%;
+  --sidebar-accent: 230 28% 14%;
+  --sidebar-accent-foreground: 40 28% 93%;
+  --sidebar-border: 230 26% 20%;
+  --sidebar-ring: 43 78% 60%;
+}
+
+html.vip-active {
+  color-scheme: dark;
+}
+
+/* ---------- Nền toàn site ---------- */
+html.vip-active body {
+  background-color: hsl(var(--background));
+  background-image: linear-gradient(180deg, hsl(229 46% 6%) 0%, hsl(231 48% 4%) 42%, hsl(228 44% 4%) 100%);
+  background-attachment: scroll;
+  color: hsl(var(--foreground));
+}
+
+html.vip-active ::selection {
+  background: hsl(43 76% 58% / 0.35);
+  color: hsl(var(--foreground));
+}
+
+.vip-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(900px 520px at 12% -8%, hsl(268 62% 30% / 0.36), transparent 62%),
+    radial-gradient(900px 520px at 88% 0%, hsl(190 68% 42% / 0.14), transparent 60%),
+    linear-gradient(180deg, hsl(229 46% 5%), hsl(232 48% 3%) 55%, hsl(228 44% 4%));
+}
+
+/* Ảnh / video nền do thành viên tự đặt trong Cài đặt */
+.vip-backdrop-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Lớp phủ tối giữ chữ VIP luôn đọc rõ trên mọi hình nền */
+.vip-backdrop-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, hsl(228 45% 5% / 0.58), hsl(230 48% 3% / 0.8));
+}
+
+.vip-backdrop-orb {
+  position: absolute;
+  display: block;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.vip-backdrop-orb-a {
+  width: 46vmax;
+  height: 46vmax;
+  left: -12vmax;
+  top: -18vmax;
+  background: radial-gradient(circle, hsl(268 74% 52% / 0.2), transparent 66%);
+}
+
+.vip-backdrop-orb-b {
+  width: 38vmax;
+  height: 38vmax;
+  right: -10vmax;
+  top: 8vmax;
+  background: radial-gradient(circle, hsl(43 74% 55% / 0.1), transparent 68%);
+}
+
+@keyframes vip-drift-a {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(4vmax, 3vmax, 0); }
+}
+
+@keyframes vip-drift-b {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-3vmax, 4vmax, 0); }
+}
+
+/* ---------- Thành phần dùng chung toàn site (khi bật giao diện VIP) ---------- */
+html.vip-active .app-shell-header {
+  background: hsl(228 44% 5% / 0.96);
+  border-bottom: 1px solid hsl(43 66% 55% / 0.22);
+  box-shadow: 0 12px 32px -24px hsl(0 0% 0% / 0.9);
+}
+
+html.vip-active .glass-card {
+  background: linear-gradient(155deg, hsl(229 34% 11% / 0.96), hsl(230 38% 6% / 0.97));
+  border: 1px solid hsl(43 56% 60% / 0.16);
+  box-shadow: inset 0 1px 0 hsl(43 80% 78% / 0.06), 0 18px 40px -28px hsl(0 0% 0% / 0.9);
+}
+
+html.vip-active .ticker-card-bg {
+  background: hsl(228 44% 5% / 0.55);
+  border-bottom-color: hsl(43 60% 55% / 0.14);
+}
+
+html.vip-active .bg-gradient-primary {
+  background: var(--gradient-gold);
+  color: hsl(228 45% 5%);
+}
+
+html.vip-active .bg-gradient-primary:hover {
+  opacity: 0.92;
+}
+
+html.vip-active .app-bg-fixed {
+  transition: none;
+}
+
+/* Chuyển trang mượt: chỉ mờ nhẹ + dịch lên vài pixel. */
+@keyframes vip-page-in {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+html.vip-active main {
+  animation: vip-page-in 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* ==========================================================================
+   GIAO DIỆN VIP TOÀN SITE — phần thẩm mỹ dùng chung cho mọi trang
+   ========================================================================== */
+
+/* Tiêu đề & chữ nhấn */
+html.vip-active .gradient-text {
+  background: linear-gradient(135deg, hsl(48 92% 72%) 0%, hsl(42 78% 56%) 48%, hsl(32 66% 46%) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.vip-active main h1,
+html.vip-active main h2 {
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 28px hsl(43 80% 60% / 0.16);
+}
+
+html.vip-active main h3 {
+  letter-spacing: -0.01em;
+}
+
+/* Thẻ kính midnight sang trọng: viền vàng mảnh + lớp sáng phía trên */
+html.vip-active .glass-card {
+  background:
+    linear-gradient(180deg, hsl(43 86% 76% / 0.06) 0%, transparent 34%),
+    linear-gradient(155deg, hsl(229 36% 12% / 0.96), hsl(230 40% 6% / 0.98));
+  border-color: hsl(43 62% 62% / 0.18);
+  box-shadow:
+    inset 0 1px 0 hsl(43 85% 80% / 0.09),
+    inset 0 0 0 1px hsl(268 60% 64% / 0.05),
+    0 22px 46px -30px hsl(0 0% 0% / 0.95);
+}
+
+/* Viền tiệp tông vàng tím trên toàn bộ thành phần dùng border-border/… */
+html.vip-active .border-border\/20,
+html.vip-active .border-border\/30 {
+  border-color: hsl(43 58% 60% / 0.12);
+}
+html.vip-active .border-border\/40,
+html.vip-active .border-border\/50 {
+  border-color: hsl(43 58% 60% / 0.16);
+}
+html.vip-active .border-border\/60 {
+  border-color: hsl(43 58% 60% / 0.2);
+}
+
+html.vip-active .bg-secondary\/20,
+html.vip-active .bg-secondary\/25 {
+  background-color: hsl(230 30% 11% / 0.72);
+}
+html.vip-active .bg-secondary\/30 {
+  background-color: hsl(230 30% 12% / 0.82);
+}
+html.vip-active .bg-secondary\/40,
+html.vip-active .bg-secondary\/60 {
+  background-color: hsl(230 30% 14% / 0.9);
+}
+
+/* Nút bấm: CTA vàng kim nổi bật, nút phụ viền vàng */
+html.vip-active button.bg-primary,
+html.vip-active a.bg-primary,
+html.vip-active .bg-gradient-primary {
+  background: var(--gradient-gold);
+  color: hsl(228 45% 5%);
+  box-shadow: 0 10px 24px -14px hsl(43 80% 50% / 0.75), inset 0 1px 0 hsl(50 95% 88% / 0.45);
+}
+
+html.vip-active button.bg-primary:hover,
+html.vip-active a.bg-primary:hover,
+html.vip-active .bg-gradient-primary:hover {
+  filter: brightness(1.06);
+}
+
+html.vip-active .border-input {
+  border-color: hsl(43 56% 60% / 0.24);
+}
+
+html.vip-active button.border-input,
+html.vip-active a.border-input {
+  background-color: hsl(230 30% 12% / 0.75);
+  color: hsl(var(--foreground));
+}
+
+html.vip-active button.border-input:hover,
+html.vip-active a.border-input:hover {
+  background-color: hsl(268 44% 22% / 0.6);
+  border-color: hsl(43 78% 64% / 0.45);
+  color: hsl(var(--foreground));
+}
+
+html.vip-active button.bg-secondary:hover,
+html.vip-active a.bg-secondary:hover {
+  background-color: hsl(230 30% 18%);
+}
+
+/* Ô nhập liệu */
+html.vip-active input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+html.vip-active textarea,
+html.vip-active select {
+  background-color: hsl(230 38% 8%);
+  border-color: hsl(43 56% 60% / 0.22);
+  color: hsl(var(--foreground));
+}
+
+html.vip-active input::placeholder,
+html.vip-active textarea::placeholder {
+  color: hsl(var(--vip-text-dim));
+}
+
+html.vip-active input:focus-visible,
+html.vip-active textarea:focus-visible,
+html.vip-active select:focus-visible {
+  border-color: hsl(43 80% 62% / 0.7);
+  box-shadow: 0 0 0 3px hsl(43 80% 58% / 0.16);
+}
+
+html.vip-active input:disabled,
+html.vip-active textarea:disabled {
+  background-color: hsl(230 30% 9%);
+  color: hsl(var(--muted-foreground));
+}
+
+/* Hộp thoại, menu, tab, tooltip */
+html.vip-active div.fixed.inset-0.z-50.bg-black\/80 {
+  background: hsl(230 52% 3% / 0.84);
+}
+
+html.vip-active [role="dialog"] {
+  background:
+    linear-gradient(180deg, hsl(43 86% 76% / 0.07) 0%, transparent 30%),
+    linear-gradient(160deg, hsl(229 38% 12%), hsl(230 42% 7%));
+  border-color: hsl(43 64% 62% / 0.28);
+  box-shadow: inset 0 1px 0 hsl(43 85% 80% / 0.1), 0 34px 80px -34px hsl(0 0% 0% / 0.95);
+  color: hsl(var(--foreground));
+}
+
+html.vip-active [role="menu"],
+html.vip-active .bg-popover {
+  background: linear-gradient(165deg, hsl(229 38% 11%), hsl(230 42% 7%));
+  border-color: hsl(43 64% 62% / 0.24);
+  color: hsl(var(--foreground));
+  box-shadow: 0 24px 54px -26px hsl(0 0% 0% / 0.95);
+}
+
+html.vip-active [role="menuitem"]:hover,
+html.vip-active [role="menuitem"]:focus {
+  background-color: hsl(268 48% 26% / 0.55);
+  color: hsl(var(--foreground));
+}
+
+html.vip-active [role="tablist"] {
+  background-color: hsl(230 34% 9%);
+  border: 1px solid hsl(43 56% 60% / 0.18);
+}
+
+html.vip-active [role="tab"][data-state="active"] {
+  background: var(--gradient-gold);
+  color: hsl(228 45% 5%);
+  box-shadow: 0 8px 20px -12px hsl(43 80% 50% / 0.7);
+}
+
+html.vip-active [role="tooltip"] {
+  background: hsl(230 40% 9%);
+  border: 1px solid hsl(43 60% 60% / 0.28);
+  color: hsl(var(--foreground));
+}
+
+/* Header, điều hướng & chân trang */
+html.vip-active .app-shell-header nav a:hover {
+  background-color: hsl(43 76% 58% / 0.1);
+  color: hsl(43 88% 70%);
+}
+
+html.vip-active .app-shell-header a,
+html.vip-active .app-shell-header button {
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+html.vip-active .ticker-card-bg {
+  background: linear-gradient(90deg, hsl(268 46% 16% / 0.7), hsl(230 40% 7% / 0.85), hsl(43 52% 18% / 0.65));
+}
+
+html.vip-active footer {
+  background: linear-gradient(180deg, transparent, hsl(230 44% 6% / 0.75));
+  border-top-color: hsl(43 62% 58% / 0.22);
+  color: hsl(var(--muted-foreground));
+}
+
+html.vip-active footer a:hover {
+  color: hsl(43 88% 70%);
+}
+
+/* Bảng dữ liệu (trang giao dịch, quản trị…) */
+html.vip-active table {
+  color: hsl(var(--foreground));
+}
+html.vip-active thead tr {
+  border-bottom-color: hsl(43 60% 60% / 0.25);
+}
+html.vip-active tbody tr {
+  border-bottom-color: hsl(43 50% 60% / 0.1);
+}
+html.vip-active tbody tr:hover {
+  background-color: hsl(268 40% 18% / 0.35);
+}
+
+/* Thông báo nổi (toast) */
+html.vip-active [data-sonner-toast] {
+  background: linear-gradient(160deg, hsl(229 38% 12%), hsl(230 42% 8%));
+  border: 1px solid hsl(43 64% 62% / 0.3);
+  color: hsl(var(--foreground));
+  box-shadow: 0 22px 48px -24px hsl(0 0% 0% / 0.95);
+}
+
+/* Thanh cuộn */
+html.vip-active ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+html.vip-active ::-webkit-scrollbar-track {
+  background: hsl(230 42% 6%);
+}
+html.vip-active ::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: linear-gradient(180deg, hsl(43 74% 56% / 0.6), hsl(268 60% 52% / 0.6));
+  border: 2px solid hsl(230 42% 6%);
+}
+html.vip-active ::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, hsl(43 82% 62% / 0.85), hsl(268 68% 58% / 0.85));
+}
+
+/* Vòng focus thống nhất màu vàng kim */
+html.vip-active :focus-visible {
+  outline-color: hsl(43 80% 62%);
+}
+
+html.vip-active .shadow-glow,
+html.vip-active .glow-ring {
+  box-shadow: 0 0 34px hsl(43 76% 58% / 0.22);
+}
+
+/* ---------- Huy hiệu VIP ---------- */
+.vip-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: hsl(35 80% 30%);
+  background: hsl(43 80% 50% / 0.12);
+  border: 1px solid hsl(40 70% 45% / 0.35);
+}
+
+.dark .vip-chip,
+html.vip-active .vip-chip {
+  color: hsl(43 85% 70%);
+  background: hsl(43 76% 58% / 0.12);
+  border-color: hsl(43 76% 58% / 0.32);
+}
+
+/* ---------- Công tắc Giao diện VIP (trang Cài đặt) ---------- */
+.vip-switch {
+  position: relative;
+  width: 56px;
+  height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--secondary));
+  cursor: pointer;
+  flex: none;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Vùng bấm cao 44px để dễ chạm trên điện thoại. */
+.vip-switch::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+}
+
+.vip-switch[aria-checked="true"] {
+  background: linear-gradient(135deg, hsl(46 82% 62%), hsl(36 72% 48%));
+  border-color: hsl(43 80% 60% / 0.7);
+}
+
+.vip-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: hsl(var(--foreground));
+  box-shadow: 0 2px 6px hsl(0 0% 0% / 0.35);
+  transition: transform 0.22s cubic-bezier(0.2, 0.7, 0.2, 1), background-color 0.22s ease;
+}
+
+.vip-switch[aria-checked="true"] .vip-switch-thumb {
+  transform: translateX(24px);
+  background: hsl(228 45% 6%);
+}
+
+.vip-switch:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+
+/* ---------- Mobile: giảm/tắt hiệu ứng nền, blur, chuyển động nặng ---------- */
+@media (max-width: 767px), (pointer: coarse) {
+  .vip-backdrop-orb {
+    display: none;
+  }
+
+  html.vip-active .app-shell-header {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  html.vip-active .glass-card {
+    box-shadow: inset 0 1px 0 hsl(43 85% 80% / 0.07), 0 10px 24px -22px hsl(0 0% 0% / 0.85);
+  }
+
+  html.vip-active main h1,
+  html.vip-active main h2 {
+    text-shadow: none;
+  }
+
+  html.vip-active ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+}
+
+/* ---------- Tôn trọng prefers-reduced-motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .vip-backdrop-orb {
+    animation: none !important;
+  }
+
+  html.vip-active main {
+    animation: none;
+  }
+
+  .vip-switch,
+  .vip-switch-thumb,
+  html.vip-active .app-shell-header a,
+  html.vip-active .app-shell-header button {
+    transition: none !important;
+  }
+}

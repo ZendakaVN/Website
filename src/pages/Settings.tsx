@@ -6,12 +6,17 @@ import { createClient } from "@supabase/supabase-js";
 import { db } from "@/lib/db";
 import { errorMessage } from "@/lib/error";
 import { AppShell } from "./AppShell";
+import { VipThemeToggle } from "@/components/vip/VipThemeToggle";
+import { VipPurchaseCard } from "@/components/vip/VipPurchaseCard";
+import { ThemePreferenceCard } from "@/components/ThemePreferenceCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Settings as SettingsIcon, Save, Lock, LogOut, Wallet, Trash2, AlertTriangle, Image as ImageIcon, Upload, Loader2, Mail, FolderOpen, Monitor, Smartphone, RefreshCw, ShieldCheck } from "lucide-react";
+import { Settings as SettingsIcon, Save, Lock, LogOut, Wallet, Trash2, AlertTriangle, Image as ImageIcon, Upload, Loader2, Mail, FolderOpen, Monitor, Smartphone, RefreshCw, ShieldCheck, Crown, Sparkles, UserRound, Palette } from "lucide-react";
 import { formatVND } from "@/data/discount";
+import { useVipTheme } from "@/context/VipThemeContext";
+import { VipBadge, VipPageHeader, VipStat } from "@/components/vip/ui";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
@@ -89,6 +94,7 @@ function formatDateTime(value?: string | null): string {
 }
 
 export default function SettingsPage() {
+  const { active: vip } = useVipTheme();
   const { user, profile, session, refreshProfile, signOut, loading } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState(profile?.display_name ?? "");
@@ -679,30 +685,97 @@ export default function SettingsPage() {
     }
   };
 
+  const vipScrollTo = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const profileInitial = (profile?.display_name || user.email || "U").charAt(0).toUpperCase();
+
   return (
     <AppShell>
-      <div className="container mx-auto px-4 py-8 max-w-2xl">
-        <div className="flex items-center gap-2 mb-6">
-          <SettingsIcon className="w-6 h-6 text-primary" />
-          <h1 className="text-2xl font-display font-bold">Cài đặt tài khoản</h1>
-        </div>
+      <div className={vip ? "vip-page vip-page-wide" : "container mx-auto px-4 py-8 max-w-2xl"}>
+        {vip && (
+          <>
+            <VipPageHeader
+              icon={SettingsIcon}
+              eyebrow="Trung tâm tài khoản"
+              title={<>Cài đặt <span className="vip-text-gold">& VIP</span></>}
+              description="Quản lý thông tin cá nhân, gói thành viên, giao diện VIP, hình nền và bảo mật tài khoản."
+              actions={<VipBadge label="Thành viên VIP" size="sm" />}
+            />
 
-        <div className="glass-card p-5 mb-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Wallet className="w-5 h-5 text-primary" />
-            <div>
-              <div className="text-xs text-muted-foreground">Số dư hiện tại</div>
-              <div className="font-bold text-lg">{formatVND(profile?.balance ?? 0)}</div>
+            <section className="vip-profile-hero mb-4" aria-label="Tổng quan tài khoản">
+              <div className="vip-profile-row">
+                <span className="vip-profile-avatar" aria-hidden="true">{profileInitial}</span>
+                <div className="vip-profile-info">
+                  <div className="vip-profile-name">
+                    {profile?.display_name || "Thành viên ZendakaVN"}
+                    <VipBadge label="VIP" size="xs" />
+                  </div>
+                  <div className="vip-profile-email">{user.email}</div>
+                </div>
+              </div>
+              <div className="vip-profile-stats">
+                <VipStat icon={Wallet} tone="gold" label="Số dư ví" value={formatVND(profile?.balance ?? 0)} />
+                <VipStat icon={Sparkles} tone="violet" label="Tổng đã nạp" value={formatVND(profile?.total_deposited ?? 0)} />
+              </div>
+            </section>
+          </>
+        )}
+
+        {!vip && (
+          <>
+            <div className="flex items-center gap-2 mb-6">
+              <SettingsIcon className="w-6 h-6 text-primary" />
+              <h1 className="text-2xl font-display font-bold">Cài đặt tài khoản</h1>
             </div>
-          </div>
-          <div className="text-right">
-            <div className="text-xs text-muted-foreground">Tổng đã nạp</div>
-            <div className="font-semibold">{formatVND(profile?.total_deposited ?? 0)}</div>
-          </div>
-        </div>
 
-        <div className="glass-card p-5 mb-4">
-          <h2 className="font-display font-bold mb-3">Thông tin cá nhân</h2>
+            <div className="glass-card p-5 mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Wallet className="w-5 h-5 text-primary" />
+                <div>
+                  <div className="text-xs text-muted-foreground">Số dư hiện tại</div>
+                  <div className="font-bold text-lg">{formatVND(profile?.balance ?? 0)}</div>
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-xs text-muted-foreground">Tổng đã nạp</div>
+                <div className="font-semibold">{formatVND(profile?.total_deposited ?? 0)}</div>
+              </div>
+            </div>
+          </>
+        )}
+
+        <div className={vip ? "vip-settings-grid" : ""}>
+          {vip && (
+            <nav className="vip-settings-nav" aria-label="Mục cài đặt">
+              <span className="vip-settings-nav-label">Điều hướng</span>
+              <button type="button" onClick={() => vipScrollTo("settings-profile")}>
+                <UserRound aria-hidden="true" /> Thông tin cá nhân
+              </button>
+              <button type="button" onClick={() => vipScrollTo("settings-theme")}>
+                <Palette aria-hidden="true" /> Giao diện
+              </button>
+              <button type="button" onClick={() => vipScrollTo("settings-background")}>
+                <ImageIcon aria-hidden="true" /> Hình nền
+              </button>
+              <button type="button" onClick={() => vipScrollTo("settings-membership")}>
+                <Crown aria-hidden="true" /> Gói VIP & giao diện
+              </button>
+              <button type="button" onClick={() => vipScrollTo("settings-security")}>
+                <ShieldCheck aria-hidden="true" /> Thiết bị & bảo mật
+              </button>
+              <button type="button" className="is-danger" onClick={() => vipScrollTo("settings-danger")}>
+                <AlertTriangle aria-hidden="true" /> Khu vực nguy hiểm
+              </button>
+            </nav>
+          )}
+
+          <div className={vip ? "vip-settings-main" : ""}>
+        <div id="settings-profile" className={vip ? "vip-panel" : "glass-card p-5 mb-4"}>
+          <h2 className={vip ? "vip-panel-title mb-3 flex items-center gap-2" : "font-display font-bold mb-3"}>
+            {vip && <span className="vip-panel-icon"><UserRound aria-hidden="true" /></span>}
+            Thông tin cá nhân
+          </h2>
           <div className="space-y-3">
             <div>
               <Label className="text-xs">Email</Label>
@@ -867,9 +940,11 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="glass-card p-5 mb-4">
-          <h2 className="font-display font-bold mb-3 flex items-center gap-2">
-            <ImageIcon className="w-4 h-4 text-primary" /> Hình nền website
+        <ThemePreferenceCard vip={vip} />
+
+        <div id="settings-background" className={vip ? "vip-panel" : "glass-card p-5 mb-4"}>
+          <h2 className={vip ? "vip-panel-title mb-3 flex items-center gap-2" : "font-display font-bold mb-3 flex items-center gap-2"}>
+            <ImageIcon className={vip ? "w-5 h-5 text-warning" : "w-4 h-4 text-primary"} /> Hình nền website
           </h2>
           <div className="space-y-3">
             <div>
@@ -926,6 +1001,14 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        <div id="settings-membership" className={vip ? "vip-settings-section" : "flex flex-col gap-4"}>
+          {/* Mục mua gói VIP trong Cài đặt. */}
+          <VipPurchaseCard />
+
+          {/* Mục Giao diện VIP: component tự ẩn nếu server không xác nhận VIP còn hạn. */}
+          <VipThemeToggle />
+        </div>
+
         <Dialog
           open={captchaDialogOpen}
           onOpenChange={(open) => {
@@ -956,10 +1039,10 @@ export default function SettingsPage() {
           </DialogContent>
         </Dialog>
 
-        <div className="glass-card p-5 mb-4">
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="font-display font-bold flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-primary" /> Thiết bị đăng nhập
+        <div id="settings-security" className={vip ? "vip-panel" : "glass-card p-5 mb-4"}>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h2 className={vip ? "vip-panel-title flex items-center gap-2" : "font-display font-bold flex items-center gap-2"}>
+              <ShieldCheck className={vip ? "w-5 h-5 text-warning" : "w-4 h-4 text-primary"} /> Thiết bị đăng nhập
             </h2>
           <div className="flex gap-2">
             <Button
@@ -1124,13 +1207,13 @@ export default function SettingsPage() {
           </DialogContent>
         </Dialog>
 
-        <div className="flex flex-col gap-3">
+        <div className={vip ? "vip-settings-section" : "flex flex-col gap-3"}>
           <Button variant="outline" className="w-full justify-start" onClick={async () => { await signOut(); navigate("/auth"); }}>
             <LogOut className="w-4 h-4 mr-2" /> Đăng xuất
           </Button>
 
-          <div className="mt-8 pt-6 border-t border-destructive/20">
-            <h2 className="text-destructive font-display font-bold mb-3 flex items-center gap-2">
+          <div id="settings-danger" className={vip ? "vip-panel vip-panel-danger" : "mt-8 pt-6 border-t border-destructive/20"}>
+            <h2 className={vip ? "text-destructive font-display font-bold mb-3 flex items-center gap-2 text-base" : "text-destructive font-display font-bold mb-3 flex items-center gap-2"}>
               <AlertTriangle className="w-4 h-4" /> Khu vực nguy hiểm
             </h2>
             <Dialog
@@ -1275,6 +1358,8 @@ export default function SettingsPage() {
                 </DialogFooter>
               </DialogContent>
             </Dialog>
+          </div>
+        </div>
           </div>
         </div>
       </div>

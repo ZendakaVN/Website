@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { db } from "@/lib/db";
 import { formatVND } from "@/data/discount";
 import { CreditCard } from "lucide-react";
 
@@ -38,36 +39,18 @@ export function TransactionTicker() {
 
   useEffect(() => {
     const load = async () => {
-      const { data: txs } = await supabase
-        .from("transactions")
-        .select(`
-          id,
-          amount,
-          created_at,
-          profiles!inner (display_name)
-        `)
-        .eq("status", "completed")
-        .eq("type", "card_recharge")
-        .order("created_at", { ascending: false })
-        .limit(7);
-
-      if (!txs || txs.length === 0) {
+      // Đọc qua hàm công khai để khách chưa đăng nhập cũng thấy nạp gần đây.
+      const { data, error } = await db.rpc("public_recent_card_recharges");
+      if (error || !data || data.length === 0) {
         if (cacheRef.current.length > 0) setItems(cacheRef.current);
         return;
       }
-
-      const rows = txs as unknown as Array<{
-        id: string;
-        amount: number;
-        created_at: string;
-        profiles: { display_name?: string | null } | null;
-      }>;
-
+      const rows = data as unknown as TickerItem[];
       const merged: TickerItem[] = rows.map((t) => ({
         id: t.id,
         amount: t.amount,
         created_at: t.created_at,
-        display_name: t.profiles?.display_name ?? "Ẩn danh",
+        display_name: t.display_name ?? "Ẩn danh",
       }));
       cacheRef.current = merged;
       setItems(merged);

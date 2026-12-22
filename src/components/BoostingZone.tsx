@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Swords, Crown, Flame, Users, Star, Zap, Loader2 } from "lucide-react";
+import { Swords, Crown, Flame, Users, Star, Zap, Loader2, ShieldCheck, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatVND } from "@/data/discount";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+import { useVipTheme } from "@/context/VipThemeContext";
+import { VipPageHeader, VipPanel, VipStatusPill } from "@/components/vip/ui";
 
 interface BoostGame {
   id: string;
@@ -35,6 +37,7 @@ const GAMES: BoostGame[] = [
 ];
 
 export function BoostingZone() {
+  const { active: vip } = useVipTheme();
   const { user, profile, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<string>("Tất cả");
@@ -74,6 +77,140 @@ export function BoostingZone() {
     setPicked(null);
     navigate("/my-boosting-orders");
   };
+
+  // ---------- Giao diện VIP: bộ sưu tập game cày + phiếu đặt đơn ----------
+  if (vip) {
+    return (
+      <section id="boosting" className="vip-product">
+        <div className="vip-product-inner">
+          <VipPageHeader
+            icon={Swords}
+            eyebrow="Cày thuê uy tín · Có bảo hiểm tài khoản"
+            title={<>Cày <span className="vip-text-gold">Game</span></>}
+            description="Đặt đơn cày thuê — booster pro 24/7. Admin duyệt từng đơn, tiền hoàn 100% nếu thất bại."
+            actions={
+              <span className="vip-status-pill is-gold">
+                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> Hoàn 100% nếu thất bại
+              </span>
+            }
+          />
+
+          <VipPanel
+            icon={Swords}
+            title="Chọn game cần cày"
+            subtitle="Lọc theo danh mục, xem đánh giá và số booster đang nhận đơn."
+          >
+            <div className="vip-seg" role="group" aria-label="Lọc game">
+              {cats.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setFilter(c)}
+                  className={`vip-seg-btn ${filter === c ? "is-active" : ""}`}
+                  aria-pressed={filter === c}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+
+            <div className="vip-game-grid">
+              {list.map((g) => (
+                <article key={g.id} className="vip-game-card">
+                  <div className="vip-game-head">
+                    <span className="vip-game-emoji" aria-hidden="true">{g.emoji}</span>
+                    {g.hot && (
+                      <VipStatusPill tone="danger">
+                        <Flame className="w-3 h-3" aria-hidden="true" /> HOT
+                      </VipStatusPill>
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="vip-game-name">{g.name}</h3>
+                    <p className="text-[11px] text-muted-foreground">{g.category}</p>
+                  </div>
+                  <div className="vip-game-meta">
+                    <span><Star aria-hidden="true" /> {g.rating}</span>
+                    <span><Users aria-hidden="true" /> {g.workers} booster</span>
+                  </div>
+                  <div className="vip-game-foot">
+                    <span className="vip-game-price">{g.basePriceLabel}</span>
+                    <button
+                      type="button"
+                      onClick={() => openOrder(g)}
+                      className="vip-btn vip-btn-gold vip-btn-sm"
+                    >
+                      <Zap aria-hidden="true" /> Đặt
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <p className="text-[11px] text-muted-foreground mt-4 flex items-start gap-1.5">
+              <Crown className="w-3.5 h-3.5 text-warning shrink-0 mt-0.5" aria-hidden="true" />
+              Sau khi đặt, xem tiến độ trong "Đơn cày của bạn". Admin sẽ duyệt và xác nhận hoàn thành/thất bại.
+            </p>
+          </VipPanel>
+
+          <Dialog open={!!picked} onOpenChange={(o) => !o && setPicked(null)}>
+            <DialogContent className="max-w-md">
+              {picked && (
+                <>
+                  <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2">
+                      <span className="text-2xl">{picked.emoji}</span> Đặt đơn cày · {picked.name}
+                    </DialogTitle>
+                    <DialogDescription>
+                      Tiền sẽ được tạm trừ khi đặt đơn. Admin xác nhận hoàn thành/thất bại — nếu thất bại bạn được hoàn 100%.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-3">
+                    <div>
+                      <Label className="text-xs">Gói cày</Label>
+                      <Input value={pkg} onChange={(e) => setPkg(e.target.value)} placeholder="VD: Lv 1 → 700" />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Giá (VNĐ)</Label>
+                      <Input type="number" min={5000} step={5000} value={price} onChange={(e) => setPrice(Math.max(0, parseInt(e.target.value) || 0))} />
+                      <div className="flex gap-1 mt-2">
+                        {[picked.basePrice, picked.basePrice * 2, picked.basePrice * 5, picked.basePrice * 10].map((v) => (
+                          <button
+                            key={v}
+                            type="button"
+                            onClick={() => setPrice(v)}
+                            className={`vip-amount-chip flex-1 ${price === v ? "is-active" : ""}`}
+                          >
+                            {formatVND(v)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <Label className="text-xs">Ghi chú (tùy chọn)</Label>
+                      <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Thông tin tài khoản, yêu cầu cụ thể..." rows={3} />
+                    </div>
+                    <div className="vip-receipt-row">
+                      <span>Số dư hiện tại</span>
+                      <strong>{formatVND(profile?.balance ?? 0)}</strong>
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setPicked(null)}>Hủy</Button>
+                    <Button onClick={submit} disabled={submitting} className="vip-btn vip-btn-gold">
+                      {submitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                      <Sparkles aria-hidden="true" />
+                      Xác nhận đặt đơn
+                    </Button>
+                  </DialogFooter>
+                </>
+              )}
+            </DialogContent>
+          </Dialog>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="boosting" className="container mx-auto px-4 py-10 sm:py-14 relative">

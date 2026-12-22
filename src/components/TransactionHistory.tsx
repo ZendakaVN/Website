@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { formatVND } from "@/data/discount";
+import { Link } from "react-router-dom";
 import { History, ArrowDown, ArrowUp, Loader2, SlidersHorizontal, Check } from "lucide-react";
+import { useVipTheme } from "@/context/VipThemeContext";
+import { VipEmptyState, VipLoading, VipPanel } from "@/components/vip/ui";
 
 type Tab = "all" | "card" | "robux" | "game" | "other";
 
@@ -40,6 +43,7 @@ const LABELS: Record<string, string> = {
 
 export function TransactionHistory() {
   const { user } = useAuth();
+  const { active: vip } = useVipTheme();
   const [items, setItems] = useState<Tx[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [tab, setTab] = useState<Tab>("all");
@@ -66,6 +70,80 @@ export function TransactionHistory() {
   }, [user]);
 
   const shown = tab === "all" ? items : items.filter((t) => categoryOf(t.type) === tab);
+
+  // ---------- Giao diện VIP: dòng thời gian giao dịch + bộ lọc dạng chip ----------
+  if (vip) {
+    return (
+      <VipPanel
+        icon={History}
+        title="Lịch sử giao dịch"
+        subtitle="15 giao dịch gần nhất"
+        className="xl:col-span-2 h-full"
+        action={
+          <Link to="/transactions" className="vip-btn vip-btn-outline vip-btn-sm">
+            Xem tất cả
+          </Link>
+        }
+      >
+        <div className="vip-seg" role="group" aria-label="Lọc giao dịch">
+          {CATEGORIES.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              onClick={() => setTab(c.key)}
+              className={`vip-seg-btn ${tab === c.key ? "is-active" : ""}`}
+              aria-pressed={tab === c.key}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+
+        {!user ? (
+          <VipEmptyState
+            icon={History}
+            title="Đăng nhập để xem lịch sử"
+            description="Theo dõi mọi biến động số dư, thẻ nạp và đơn hàng của bạn."
+            action={
+              <Link to="/auth" className="vip-btn vip-btn-gold vip-btn-sm">
+                Đăng nhập
+              </Link>
+            }
+          />
+        ) : isLoading ? (
+          <VipLoading label="Đang tải giao dịch..." rows={3} />
+        ) : shown.length === 0 ? (
+          <VipEmptyState
+            icon={History}
+            title="Chưa có giao dịch nào"
+            description="Các giao dịch nạp thẻ, mua Robux và mini game sẽ xuất hiện tại đây."
+          />
+        ) : (
+          <div className="vip-timeline vip-timeline-scroll">
+            {shown.map((t) => {
+              const positive = t.amount >= 0;
+              return (
+                <div key={t.id} className="vip-timeline-row">
+                  <span className={`vip-timeline-icon ${positive ? "is-in" : "is-out"}`} aria-hidden="true">
+                    {positive ? <ArrowUp /> : <ArrowDown />}
+                  </span>
+                  <span className="vip-timeline-body">
+                    <span className="vip-timeline-title">{LABELS[t.type] ?? t.type}</span>
+                    {t.description && <span className="vip-timeline-desc block">{t.description}</span>}
+                    <span className="vip-timeline-meta block">{new Date(t.created_at).toLocaleString("vi-VN")}</span>
+                  </span>
+                  <span className={`vip-timeline-amount ${positive ? "is-in" : "is-out"}`}>
+                    {positive ? "+" : ""}
+                    {formatVND(t.amount)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </VipPanel>
+    );
+  }
 
   return (
     <div className="glass-card p-5 sm:p-6 flex flex-col h-full max-h-[450px] xl:col-span-2">

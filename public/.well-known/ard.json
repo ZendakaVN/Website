@@ -1,0 +1,35 @@
+{
+  "specVersion": "0.91",
+  "host": {
+    "displayName": "ZendakaVN",
+    "identifier": "did:web:zendakavn.dpdns.org",
+    "documentationUrl": "https://zendakavn.dpdns.org/llms.txt"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:zendakavn.dpdns.org:store-home",
+      "displayName": "Shop ZendakaVN — Nạp thẻ, Robux, cày game và mini game",
+      "type": "text/html",
+      "url": "https://zendakavn.dpdns.org/",
+      "description": "Trang chủ Shop ZendakaVN: nạp thẻ cào 6 nhà mạng, mua Robux chính hãng, đặt đơn cày game, mini game và Z-Point.",
+      "representativeQueries": [
+        "nạp thẻ điện thoại chiết khấu thấp",
+        "mua Robux Roblox giá tốt",
+        "đặt đơn cày game",
+        "chơi mini game kiếm Z-Point"
+      ]
+    },
+    {
+      "identifier": "urn:air:zendakavn.dpdns.org:zpoint",
+      "displayName": "Z-Point — Điểm danh và mini game ZendakaVN",
+      "type": "text/html",
+      "url": "https://zendakavn.dpdns.org/z-point",
+      "description": "Điểm danh hằng ngày, chơi mini game và xem bảng xếp hạng Z-Point của ZendakaVN.",
+      "representativeQueries": [
+        "điểm danh nhận Z-Point",
+        "bảng xếp hạng Z-Point",
+        "mini game ZendakaVN"
+      ]
+    }
+  ]
+}

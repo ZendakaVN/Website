@@ -1,11 +1,25 @@
 import { AppShell } from "./AppShell";
 import { FileText } from "lucide-react";
+import { useVipTheme } from "@/context/VipThemeContext";
+import { VipPageHeader } from "@/components/vip/ui";
+import { VipLegalToc } from "@/components/vip/VipLegalToc";
 
 export default function TermsOfService() {
+  const { active: vip } = useVipTheme();
   return (
     <AppShell>
-      <div className="container mx-auto px-4 py-10 max-w-3xl">
-        <div className="glass-card p-6 sm:p-8 space-y-6">
+      <div className={vip ? "vip-page vip-page-narrow" : "container mx-auto px-4 py-10 max-w-3xl"}>
+        {vip && (
+          <VipPageHeader
+            icon={FileText}
+            eyebrow="Trung tâm pháp lý"
+            title={<>Điều khoản dịch vụ</>}
+            description="Thông tin pháp lý minh bạch dành cho mọi thành viên ZendakaVN."
+          />
+        )}
+        <div className={vip ? "vip-legal-grid" : ""}>
+        {vip && <VipLegalToc />}
+        <div className={vip ? "vip-panel vip-legal-card space-y-6" : "glass-card p-6 sm:p-8 space-y-6"}>
           <div className="flex items-center gap-3 border-b border-border/40 pb-4">
             <FileText className="w-7 h-7 text-primary shrink-0" />
             <div>
@@ -14,7 +28,7 @@ export default function TermsOfService() {
             </div>
           </div>
 
-          <div className="space-y-5 text-sm sm:text-base text-muted-foreground leading-relaxed">
+          <div className={vip ? "vip-legal-body" : "space-y-5 text-sm sm:text-base text-muted-foreground leading-relaxed"}>
             <section className="space-y-2">
               <h2 className="text-lg font-semibold text-foreground">1. Tài khoản</h2>
               <p>Bạn dùng dịch vụ của shop tức là bạn đồng ý với các quy định này. Bạn tự giữ kín thông tin đăng nhập của mình. Không gian lận hay lợi dụng lỗi hệ thống.</p>
@@ -41,11 +55,11 @@ export default function TermsOfService() {
             </section>
 
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold text-foreground">6. Gói auto điểm danh — 20.000₫/năm</h2>
+              <h2 className="text-lg font-semibold text-foreground">6. Gói auto điểm danh — 10.000₫/năm</h2>
               <ul className="list-disc pl-5 space-y-1">
-                <li>Gói trừ 20.000₫ từ số dư ví. Hệ thống tự điểm danh mỗi ngày: 1 Ƶ từ thứ Hai đến thứ Bảy, 2 Ƶ Chủ Nhật.</li>
+                <li>Gói trừ 10.000₫ từ số dư ví. Hệ thống tự điểm danh mỗi ngày: 1 Ƶ từ thứ Hai đến thứ Bảy, 2 Ƶ Chủ Nhật.</li>
                 <li>Khi gói năm đầu còn hiệu lực, nút mua bị khóa. Bạn không mua thêm năm được.</li>
-                <li>Bạn bật “tự động gia hạn” ở trang Z-Point thì khi hết hạn, hệ thống trừ 20.000₫ và cộng thêm 1 năm. Không đủ tiền thì tự tắt gia hạn.</li>
+                <li>Bạn bật “tự động gia hạn” ở trang Z-Point thì khi hết hạn, hệ thống trừ 10.000₫ và cộng thêm 1 năm. Không đủ tiền thì tự tắt gia hạn.</li>
                 <li>Bạn tắt tự động gia hạn thì hết hạn sẽ không trừ tiền. Bạn vẫn tự điểm danh bằng tay được.</li>
               </ul>
             </section>
@@ -65,6 +79,7 @@ export default function TermsOfService() {
               <p>Shop có quyền sửa điều khoản khi cần. Điều khoản mới áp dụng từ lúc được đăng tại trang này.</p>
             </section>
           </div>
+        </div>
         </div>
       </div>
     </AppShell>

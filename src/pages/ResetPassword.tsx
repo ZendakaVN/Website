@@ -17,9 +17,12 @@ import {
 } from "@/components/ui/dialog";
 import { AppShell } from "./AppShell";
 import { toast } from "sonner";
-import { KeyRound, ShieldCheck, Loader2, ArrowLeft } from "lucide-react";
+import { KeyRound, ShieldCheck, Loader2, ArrowLeft, Crown, Sparkles, Zap } from "lucide-react";
+import { useVipTheme } from "@/context/VipThemeContext";
+import { VipBadge } from "@/components/vip/ui";
 
 export default function ResetPassword() {
+  const { active: vip } = useVipTheme();
   const { user } = useAuth();
   const [email, setEmail] = useState(user?.email ?? "");
   const [password, setPassword] = useState("");
@@ -281,13 +284,49 @@ export default function ResetPassword() {
   };
 
   return (
-    <AppShell hideNav forceTheme="light">
-      <div className="min-h-[85vh] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md glass-card p-8 shadow-elevated animate-float-up border border-primary/20 relative overflow-hidden">
+    <AppShell hideNav>
+      <div className={vip ? "vip-auth-shell" : "min-h-[85vh] flex items-center justify-center px-4 py-12"}>
+      {vip && (
+        <aside className="vip-auth-showcase" aria-label="Bảo mật tài khoản VIP">
+          <div>
+            <span className="vip-eyebrow">
+              <Sparkles aria-hidden="true" /> Bảo mật tài khoản
+            </span>
+            <h2 className="vip-auth-title">
+              Khôi phục quyền truy cập
+              <br />
+              <span className="vip-text-gold">an toàn và nhanh chóng</span>.
+            </h2>
+            <p className="vip-auth-desc">
+              Xác thực bằng mã OTP gửi tới email tài khoản, sau đó đặt mật khẩu mới. Toàn bộ phiên đăng nhập khác vẫn
+              được giữ nguyên.
+            </p>
+          </div>
+          <ul className="vip-auth-perks">
+            <li className="vip-auth-perk">
+              <span><ShieldCheck aria-hidden="true" /></span>
+              Mã OTP 8 số gửi qua email tài khoản
+            </li>
+            <li className="vip-auth-perk">
+              <span><KeyRound aria-hidden="true" /></span>
+              Đặt mật khẩu mới tối thiểu 6 ký tự
+            </li>
+            <li className="vip-auth-perk">
+              <span><Zap aria-hidden="true" /></span>
+              Xác thực Captcha trước khi gửi mã
+            </li>
+          </ul>
+          <div className="flex items-center gap-2">
+            <Crown className="w-4 h-4 text-warning" aria-hidden="true" />
+            <VipBadge label="ZendakaVN Premium" size="xs" />
+          </div>
+        </aside>
+      )}
+      <div className={vip ? "vip-auth-panel" : "w-full max-w-md glass-card p-8 shadow-elevated animate-float-up border border-primary/20 relative overflow-hidden"}>
         <div className="absolute -top-24 -right-24 w-48 h-48 bg-primary/10 rounded-full blur-3xl" />
         <Link to="/" className="flex items-center justify-center gap-2 mb-8 relative z-10">
           <div className="w-12 h-12 rounded-2xl overflow-hidden shadow-glow border-2 border-white/10 bg-secondary">
-            <img src="/favicon.webp" alt="Logo" className="w-full h-full object-cover" />
+            <img src="/logo-80.webp" alt="Logo" width={48} height={48} decoding="async" className="w-full h-full object-cover" />
           </div>
           <span className="text-2xl font-display font-bold gradient-text">ZendakaVN</span>
         </Link>
@@ -461,7 +500,6 @@ export default function ResetPassword() {
                   />
                 </div>
                 <TurnstileWidget
-                  theme="light"
                   resetKey={resendCaptchaKey}
                   onVerify={(token) => setResendCaptchaToken(token)}
                   onExpire={() => setResendCaptchaToken("")}
@@ -528,7 +566,6 @@ export default function ResetPassword() {
               />
             </div>
             <TurnstileWidget
-              theme="light"
               resetKey={forgotCaptchaKey}
               onVerify={(token) => setForgotCaptchaToken(token)}
               onExpire={() => setForgotCaptchaToken("")}

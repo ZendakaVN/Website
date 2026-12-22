@@ -1,21 +1,24 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { Suspense, lazy, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { ThemeProvider } from "@/context/ThemeContext";
+import { VipThemeProvider } from "@/context/VipThemeContext";
 import Index from "./pages/Index.tsx";
-import Auth from "./pages/Auth.tsx";
-import ResetPassword from "./pages/ResetPassword.tsx";
-import NotFound from "./pages/NotFound.tsx";
-import Settings from "./pages/Settings.tsx";
-import Transactions from "./pages/Transactions.tsx";
-import ZPoint from "./pages/ZPoint.tsx";
-import MyRobuxOrders from "./pages/MyRobuxOrders.tsx";
-import MyBoostingOrders from "./pages/MyBoostingOrders.tsx";
-import Admin from "./pages/Admin.tsx";
-import PrivacyPolicy from "./pages/PrivacyPolicy.tsx";
-import TermsOfService from "./pages/TermsOfService.tsx";
+
+const Auth = lazy(() => import("./pages/Auth.tsx"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword.tsx"));
+const NotFound = lazy(() => import("./pages/NotFound.tsx"));
+const Settings = lazy(() => import("./pages/Settings.tsx"));
+const Transactions = lazy(() => import("./pages/Transactions.tsx"));
+const ZPoint = lazy(() => import("./pages/ZPoint.tsx"));
+const MyRobuxOrders = lazy(() => import("./pages/MyRobuxOrders.tsx"));
+const MyBoostingOrders = lazy(() => import("./pages/MyBoostingOrders.tsx"));
+const Admin = lazy(() => import("./pages/Admin.tsx"));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy.tsx"));
+const TermsOfService = lazy(() => import("./pages/TermsOfService.tsx"));
 
 const queryClient = new QueryClient();
 
@@ -32,23 +35,29 @@ const App = () => (
     <TooltipProvider>
       <Sonner />
       <BrowserRouter>
-        <AuthProvider>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/auth" element={<GuestOnly><Auth /></GuestOnly>} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/transactions" element={<Transactions />} />
-            <Route path="/z-point" element={<ZPoint />} />
-            <Route path="/my-robux-orders" element={<MyRobuxOrders />} />
-            <Route path="/my-boosting-orders" element={<MyBoostingOrders />} />
-            <Route path="/admin" element={<Admin />} />
-            <Route path="/account/PrivacyPolicy" element={<PrivacyPolicy />} />
-            <Route path="/account/TermsofService" element={<TermsOfService />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <VipThemeProvider>
+              <Suspense fallback={<div className="min-h-screen bg-background" aria-hidden="true" />}>
+              <Routes>
+                  <Route path="/" element={<Index />} />
+                  <Route path="/auth" element={<GuestOnly><Auth /></GuestOnly>} />
+                  <Route path="/reset-password" element={<ResetPassword />} />
+                  <Route path="/settings" element={<Settings />} />
+                  <Route path="/transactions" element={<Transactions />} />
+                  <Route path="/z-point" element={<ZPoint />} />
+                  <Route path="/my-robux-orders" element={<MyRobuxOrders />} />
+                  <Route path="/my-boosting-orders" element={<MyBoostingOrders />} />
+                  <Route path="/admin" element={<Admin />} />
+                  <Route path="/account/PrivacyPolicy" element={<PrivacyPolicy />} />
+                  <Route path="/account/TermsofService" element={<TermsOfService />} />
+                {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                  <Route path="*" element={<NotFound />} />
+              </Routes>
+              </Suspense>
+            </VipThemeProvider>
+          </AuthProvider>
+        </ThemeProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

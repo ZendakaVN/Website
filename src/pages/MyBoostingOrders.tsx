@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "./AppShell";
 import { formatVND } from "@/data/discount";
 import { Swords, CheckCircle2, XCircle, Loader2, Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useVipTheme } from "@/context/VipThemeContext";
+import { VipEmptyState, VipLoading, VipPageHeader, VipPanel, VipStat, VipStatusPill } from "@/components/vip/ui";
 
 interface Order {
   id: string;
@@ -20,6 +22,7 @@ interface Order {
 }
 
 export default function MyBoostingOrders() {
+  const { active: vip } = useVipTheme();
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [items, setItems] = useState<Order[]>([]);
@@ -50,6 +53,94 @@ export default function MyBoostingOrders() {
     completed: "Hoàn thành",
     failed: "Thất bại",
   };
+
+  if (vip) {
+    const completed = items.filter((o) => o.status === "completed").length;
+    const activeOrders = items.filter((o) => o.status !== "completed" && o.status !== "failed").length;
+    const failed = items.filter((o) => o.status === "failed").length;
+    return (
+      <AppShell>
+        <div className="vip-page vip-page-narrow">
+          <VipPageHeader
+            icon={Swords}
+            eyebrow="Theo dõi đơn cày"
+            title={<>Đơn <span className="vip-text-gold">cày</span> của bạn</>}
+            description="Tiến độ đơn cày được cập nhật realtime khi admin duyệt và hoàn thành."
+            actions={
+              <Link to="/" state={{ scrollTo: "boosting" }} className="vip-btn vip-btn-gold vip-btn-sm">
+                Đặt đơn mới
+              </Link>
+            }
+          />
+
+          <div className="vip-stats-grid">
+            <VipStat icon={Swords} tone="gold" label="Tất cả đơn" value={items.length} />
+            <VipStat icon={CheckCircle2} tone="emerald" label="Hoàn thành" value={completed} />
+            <VipStat icon={Loader2} tone="violet" label="Đang cày" value={activeOrders} />
+            <VipStat icon={XCircle} tone="rose" label="Thất bại" value={failed} />
+          </div>
+
+          <VipPanel icon={Swords} title="Danh sách đơn cày" subtitle="Tiền được tạm trừ khi đặt; hoàn 100% nếu đơn thất bại.">
+            {loading ? (
+              <VipLoading label="Đang tải đơn cày..." rows={3} />
+            ) : items.length === 0 ? (
+              <VipEmptyState
+                icon={Swords}
+                title="Chưa đặt đơn cày nào"
+                description="Chọn game bạn muốn cày và đặt đơn đầu tiên."
+                action={
+                  <Link to="/" state={{ scrollTo: "boosting" }} className="vip-btn vip-btn-gold vip-btn-sm">
+                    Xem các game
+                  </Link>
+                }
+              />
+            ) : (
+              <div className="vip-order-list">
+                {items.map((o) => {
+                  const doneOrder = o.status === "completed";
+                  const failOrder = o.status === "failed";
+                  return (
+                    <article key={o.id} className="vip-order-card">
+                      <div className="vip-order-head">
+                        <div className="vip-order-title">
+                          {doneOrder ? (
+                            <CheckCircle2 className="text-success" aria-hidden="true" />
+                          ) : failOrder ? (
+                            <XCircle className="text-destructive" aria-hidden="true" />
+                          ) : (
+                            <Loader2 className="text-warning animate-spin" aria-hidden="true" />
+                          )}
+                          {o.game}
+                        </div>
+                        <span className="vip-order-price">{formatVND(o.price)}</span>
+                      </div>
+                      <div className="vip-order-meta">
+                        <VipStatusPill tone={doneOrder ? "success" : failOrder ? "danger" : "warning"}>
+                          {STATUS_LABEL[o.status] ?? o.status}
+                        </VipStatusPill>
+                        <VipStatusPill tone={o.seen_by_admin ? "gold" : "muted"}>
+                          <Eye className="w-3 h-3" aria-hidden="true" />
+                          {o.seen_by_admin ? "Admin đã xem" : "Chưa xem"}
+                        </VipStatusPill>
+                        <span>{new Date(o.created_at).toLocaleString("vi-VN")}</span>
+                      </div>
+                      <div className="vip-order-sub">Gói: {o.package}</div>
+                      {o.note && <div className="vip-order-sub italic">"{o.note}"</div>}
+                      {o.failure_reason && (
+                        <div className="vip-order-reason">
+                          <strong>Lý do thất bại:</strong> {o.failure_reason} <em>(đã hoàn tiền)</em>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </VipPanel>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell>

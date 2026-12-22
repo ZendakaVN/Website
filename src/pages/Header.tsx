@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   Wallet, LogOut,
-  Settings, ShoppingBag, Swords, Receipt, Shield, Sparkles
+  Settings, ShoppingBag, Swords, Receipt, Shield, Sparkles, Crown
 } from "lucide-react";
 import { formatZPoint } from "@/lib/zpoint";
 import { formatVND } from "@/data/discount";
@@ -51,6 +51,8 @@ export function Header() {
   }, [signOut, navigate]);
 
   const userInitial = useMemo(() => (profile?.display_name ?? "U").charAt(0).toUpperCase(), [profile?.display_name]);
+  // Chỉ dùng để hiển thị huy hiệu; quyền vào khu vực VIP do backend kiểm tra.
+  const isVipActive = !!profile?.vip_until && new Date(profile.vip_until).getTime() > Date.now();
 
   return (
     <div className="h-20 w-full flex items-center">
@@ -60,7 +62,7 @@ export function Header() {
         <div className="flex items-center gap-4 lg:gap-8">
           <Link to="/" className="flex items-center gap-2 group">
             <div className="w-12 h-12 rounded-2xl overflow-hidden shadow-lg group-hover:scale-105 transition-transform border-2 border-white/10 bg-secondary">
-              <img src="/favicon.webp" alt="Logo" className="w-full h-full object-cover" />
+              <img src="/logo-80.webp" alt="Logo" width={48} height={48} decoding="async" className="w-full h-full object-cover" />
             </div>
             <div className="hidden md:flex flex-col justify-center">
               <span className="text-[20.5px] font-display font-black uppercase tracking-tighter gradient-text block leading-none">ZendakaVN</span>
@@ -96,8 +98,13 @@ export function Header() {
                 <DropdownMenuTrigger asChild>
                   <button className="flex items-center gap-2.5 sm:gap-3 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl border border-border/60 bg-secondary/30 hover:bg-secondary/60 transition-all outline-none">
                     <div className="flex flex-col items-end leading-tight min-w-0">
-                      <span className="text-xs sm:text-sm font-bold text-foreground truncate max-w-[100px] sm:max-w-[140px]">
+                      <span className="text-xs sm:text-sm font-bold text-foreground truncate max-w-[100px] sm:max-w-[140px] inline-flex items-center gap-1">
                         {profile?.display_name?.split(' ')[0]}
+                        {isVipActive && (
+                          <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-px rounded bg-gradient-gold text-background leading-none">
+                            VIP
+                          </span>
+                        )}
                       </span>
                       <span className="flex items-center gap-1 text-xs sm:text-[14px] font-bold text-primary whitespace-nowrap mt-0.5">
                         <Wallet className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -128,6 +135,11 @@ export function Header() {
                       <link.icon className="w-4 h-4 text-muted-foreground" /> {link.label}
                     </DropdownMenuItem>
                   ))}
+                  {isVipActive && (
+                    <DropdownMenuItem onClick={() => navigate("/settings")} className="cursor-pointer gap-2 py-2 font-bold text-warning focus:text-warning">
+                      <Crown className="w-4 h-4" /> Mua gói VIP
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem onClick={() => navigate("/settings")} className="cursor-pointer gap-2 py-2">
                     <Settings className="w-4 h-4 text-muted-foreground" /> Cài đặt
                   </DropdownMenuItem>

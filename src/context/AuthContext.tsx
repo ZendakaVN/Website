@@ -11,6 +11,8 @@ interface Profile {
   z_point?: number | null;
   auto_checkin_until?: string | null;
   auto_checkin_renew?: boolean | null;
+  vip_until?: string | null;
+  vip_renew?: boolean | null;
   background_url?: string | null;
 }
 

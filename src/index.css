@@ -2,6 +2,41 @@
 @import "tw-animate-css";
 @config "../tailwind.config.js";
 
+/* Font tự host (OFL) — cùng origin với website, không phụ thuộc Google Fonts.
+   Chỉ giữ 2 bộ ký tự cần cho tiếng Việt: latin + vietnamese. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: optional;
+  src: url('/fonts/inter-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: optional;
+  src: url('/fonts/inter-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: optional;
+  src: url('/fonts/space-grotesk-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: optional;
+  src: url('/fonts/space-grotesk-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
 /* Shop ZendakaVN — Roblox-inspired dark blue design system. All HSL. */
 
 @layer base {
@@ -79,8 +114,9 @@
   body {
     @apply bg-background text-foreground;
     font-family: 'Inter', 'Arial', system-ui, sans-serif;
+    /* Nền trang đã có lớp cố định trong AppShell. Bỏ background-attachment: fixed
+       vì nó bắt trình duyệt vẽ lại nền lớn mỗi lần cuộn. */
     background-image: var(--gradient-hero);
-    background-attachment: fixed;
   }
   h1, h2, h3, h4 {
     font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
@@ -91,7 +127,8 @@
 @layer components {
   .glass-card {
     background: var(--gradient-card);
-    @apply rounded-2xl border border-border/60 backdrop-blur-sm;
+    /* Nền card đặc nên backdrop blur không thấy được, chỉ tốn GPU. Bỏ đi. */
+    @apply rounded-2xl border border-border/60;
     box-shadow: var(--shadow-card);
   }
   .gradient-text {
@@ -105,6 +142,16 @@
   }
   .ticker-track {
     animation: ticker 40s linear infinite;
+  }
+  /* Nền cố định: dùng chiều cao lớn nhất của màn hình (lvh) thay vì inset-0 theo
+     chiều cao động. Thanh địa chỉ trên điện thoại ẩn/hiện khi cuộn làm chiều cao
+     động thay đổi liên tục, khiến ảnh nền co giãn và chạy lên xuống. Chiều cao
+     lvh giữ nguyên nên ảnh đứng yên. translateZ(0) cho lớp nền một lớp vẽ riêng
+     để điện thoại cuộn mượt hơn. */
+  .app-bg-fixed {
+    height: 100vh;
+    height: 100lvh;
+    transform: translateZ(0);
   }
 }
 
@@ -176,4 +223,175 @@
   background-clip: text;
   color: transparent;
   animation: shimmer 3s linear infinite;
+}
+
+/* ---------- Chọn giao diện Sáng / Tối trong Cài đặt ---------- */
+.theme-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.theme-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 16px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--secondary) / 0.35);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.theme-choice:hover {
+  border-color: hsl(var(--primary) / 0.45);
+  background: hsl(var(--secondary) / 0.6);
+}
+
+.theme-choice.is-active {
+  border-color: hsl(var(--primary) / 0.7);
+  background: hsl(var(--primary) / 0.08);
+  box-shadow: 0 0 0 2px hsl(var(--primary) / 0.16);
+}
+
+.theme-choice-preview {
+  display: block;
+  height: 72px;
+  border-radius: 11px;
+  border: 1px solid hsl(var(--border));
+  overflow: hidden;
+  background: #f7f8fc;
+}
+
+.theme-choice-preview.is-dark {
+  background: #0b1220;
+}
+
+.theme-choice-preview-bar {
+  display: block;
+  height: 15px;
+  background: #ffffff;
+  border-bottom: 1px solid #e7eaf1;
+}
+
+.theme-choice-preview.is-dark .theme-choice-preview-bar {
+  background: #111b2e;
+  border-bottom-color: #223049;
+}
+
+.theme-choice-preview-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 11px;
+}
+
+.theme-choice-preview-body span {
+  display: block;
+  height: 5px;
+  border-radius: 999px;
+  background: #dfe4ee;
+}
+
+.theme-choice-preview-body span:first-child {
+  width: 64%;
+  background: #f2c766;
+}
+
+.theme-choice-preview-body span:nth-child(2) {
+  width: 88%;
+}
+
+.theme-choice-preview-body span:last-child {
+  width: 48%;
+}
+
+.theme-choice-preview.is-dark .theme-choice-preview-body span {
+  background: #2b3a55;
+}
+
+.theme-choice-preview.is-dark .theme-choice-preview-body span:first-child {
+  background: #d9ad52;
+}
+
+.theme-choice-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.theme-choice-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: hsl(var(--foreground));
+}
+
+.theme-choice-label svg {
+  width: 15px;
+  height: 15px;
+  color: hsl(var(--primary));
+}
+
+.theme-choice-copy small {
+  font-size: 11px;
+  line-height: 1.4;
+  color: hsl(var(--muted-foreground));
+}
+
+.theme-choice-check {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  color: hsl(var(--primary-foreground));
+  background: hsl(var(--primary));
+}
+
+.theme-choice-check svg {
+  width: 12px;
+  height: 12px;
+}
+
+html.vip-active .theme-choice {
+  border-color: hsl(44 60% 60% / 0.22);
+  background: hsl(230 38% 9% / 0.55);
+}
+
+html.vip-active .theme-choice:hover {
+  border-color: hsl(44 76% 64% / 0.45);
+  background: hsl(230 38% 13% / 0.7);
+}
+
+html.vip-active .theme-choice.is-active {
+  border-color: hsl(44 80% 62% / 0.65);
+  background: hsl(44 76% 58% / 0.1);
+  box-shadow: 0 0 0 2px hsl(44 80% 58% / 0.16);
+}
+
+html.light.vip-active .theme-choice {
+  border-color: hsl(36 35% 78% / 0.7);
+  background: hsl(40 45% 95% / 0.75);
+}
+
+html.light.vip-active .theme-choice:hover {
+  border-color: hsl(36 70% 52% / 0.55);
+  background: hsl(40 50% 93%);
+}
+
+html.light.vip-active .theme-choice.is-active {
+  border-color: hsl(34 78% 42% / 0.7);
+  background: hsl(42 80% 92% / 0.9);
+  box-shadow: 0 0 0 2px hsl(38 78% 48% / 0.18);
 }

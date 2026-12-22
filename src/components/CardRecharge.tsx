@@ -15,9 +15,11 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { CreditCard, ArrowRight, Loader2, Banknote, Copy, Check, QrCode } from "lucide-react";
+import { CreditCard, ArrowRight, Loader2, Banknote, Copy, Check, QrCode, ShieldCheck, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { useVipTheme } from "@/context/VipThemeContext";
+import { VipLoading, VipPageHeader, VipPanel, VipStatusPill } from "@/components/vip/ui";
 
 const TELCO_MAP: Record<Network, string> = {
   Viettel: "VIETTEL",
@@ -123,10 +125,35 @@ function parseDiscountData(
   return result;
 }
 
-const QRCodeDisplay = ({ amount, depositCode }: { amount: number; depositCode: string }) => {
-  // Security: Encode the depositCode to ensure it doesn't break the URL parameters
-  const baseUrl = "https://img.vietqr.io/image/MB-0383732749-compact.png";
-  const qrUrl = `${baseUrl}?amount=${amount}&addInfo=${encodeURIComponent(depositCode)}&accountName=NGUYEN%20NHAT%20HAO`;
+interface PayosDeposit {
+  code: string;
+  orderCode: number;
+  amount: number;
+  description: string;
+  bin: string;
+  accountNumber: string;
+  accountName: string;
+  checkoutUrl: string;
+  qrCode: string;
+}
+
+const BANK_NAMES: Record<string, string> = {
+  "970422": "MB BANK (Ngân hàng TMCP Quân Đội)",
+  "970436": "Vietcombank",
+  "970415": "VietinBank",
+  "970418": "BIDV",
+  "970405": "Agribank",
+  "970407": "Techcombank",
+  "970416": "ACB",
+  "970432": "VPBank",
+  "970423": "TPBank",
+  "970443": "SHB",
+  "970441": "VIB",
+  "970448": "OCB",
+};
+
+const QRCodeDisplay = ({ deposit }: { deposit: PayosDeposit }) => {
+  const qrUrl = `https://img.vietqr.io/image/${deposit.bin}-${deposit.accountNumber}-compact.png?amount=${deposit.amount}&addInfo=${encodeURIComponent(deposit.description)}&accountName=${encodeURIComponent(deposit.accountName)}`;
 
   return (
     <div className="flex flex-col items-center justify-center p-6 rounded-3xl bg-white shadow-xl">
@@ -153,17 +180,17 @@ const QRCodeDisplay = ({ amount, depositCode }: { amount: number; depositCode: s
       {/* Hiển thị số tiền trong QR */}
       <div className="mt-4 p-3 bg-gray-100 rounded-xl text-center w-full">
         <p className="text-xs text-gray-500">Số tiền</p>
-        <p className="font-bold text-xl text-primary">{formatVND(amount)}</p>
+        <p className="font-bold text-xl text-primary">{formatVND(deposit.amount)}</p>
       </div>
 
       {/* Hướng dẫn */}
       <div className="mt-4 text-center">
         <p className="text-xs text-gray-500 flex items-center justify-center gap-1">
           <span className="inline-block w-1 h-1 bg-green-500 rounded-full animate-pulse"></span>
-          Quét mã bằng app ngân hàng
+          Quét mã bằng app ngân hàng hoặc mở PayOS
         </p>
         <p className="text-[10px] text-gray-400 mt-2">
-          Mã {depositCode} sẽ tự động điền vào nội dung
+          Mã {deposit.description} sẽ tự động điền vào nội dung
         </p>
       </div>
     </div>
@@ -171,6 +198,7 @@ const QRCodeDisplay = ({ amount, depositCode }: { amount: number; depositCode: s
 };
 
 export function CardRecharge() {
+  const { active: vip } = useVipTheme();
   const { user, profile, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const [network, setNetwork] = useState<Network>("Viettel");
@@ -181,9 +209,10 @@ export function CardRecharge() {
   const [cooldown, setCooldown] = useState(0);
   const [errors, setErrors] = useState<{ serial?: string; pin?: string }>({});
 
-  // Banking states
+  // Banking states (PayOS)
   const [bankingAmount, setBankingAmount] = useState<number>(50000);
-  const [depositCode, setDepositCode] = useState<string | null>(null);
+  const [deposit, setDeposit] = useState<PayosDeposit | null>(null);
+  const [depositStatus, setDepositStatus] = useState<"pending" | "approved" | "rejected">("pending");
   const [creatingDeposit, setCreatingDeposit] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -221,33 +250,100 @@ export function CardRecharge() {
     localStorage.setItem("card_recharge_cooldown_until", String(Date.now() + safe * 1000));
   };
 
+  const resetDeposit = () => {
+    setDeposit(null);
+    setDepositStatus("pending");
+  };
+
   const createBankingDeposit = async () => {
     if (!user) { navigate("/auth"); return; }
-    if (bankingAmount < 10000) {
+    const amount = Math.floor(Number(bankingAmount));
+    if (!Number.isFinite(amount) || amount < 10000) {
       toast.error("Số tiền tối thiểu là 10.000đ");
       return;
     }
-    
+
     setCreatingDeposit(true);
     try {
-      // Security: Use a more secure random generator for transaction codes
-      const code = `NAP-${crypto.randomUUID().split('-')[0].toUpperCase()}`;
-      const { error } = await db.from("pending_deposits").insert({
-        user_id: user.id,
-        code: code,
-        amount: bankingAmount,
-        status: "pending"
-      });
+      // Lấy phiên mới nhất để Edge Function xác thực đúng người dùng.
+      let { data: { session } } = await supabase.auth.getSession();
+      const expiresAt = session?.expires_at ? session.expires_at * 1000 : 0;
+      if (!session || (expiresAt > 0 && expiresAt - Date.now() < 60_000)) {
+        const refreshed = await supabase.auth.refreshSession();
+        session = refreshed.data.session;
+        if (!session) {
+          toast.error("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại");
+          navigate("/auth");
+          return;
+        }
+      }
 
-      if (error) throw error;
-      setDepositCode(code);
-      toast.success("Đã tạo yêu cầu nạp tiền!");
+      const response = await fetch(
+        "https://psqqratdhxijxpdozltf.supabase.co/functions/v1/casso-webhook",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${session.access_token}`,
+            "apikey": import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          },
+          body: JSON.stringify({ amount }),
+        }
+      );
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.success || !payload?.data) {
+        throw new Error(payload?.message || "Không tạo được mã thanh toán PayOS");
+      }
+
+      const d = payload.data as Record<string, unknown>;
+      setDepositStatus("pending");
+      setDeposit({
+        code: String(d.description ?? ""),
+        orderCode: Number(d.orderCode),
+        amount: Number(d.amount ?? amount),
+        description: String(d.description ?? ""),
+        bin: String(d.bin ?? ""),
+        accountNumber: String(d.accountNumber ?? ""),
+        accountName: String(d.accountName ?? ""),
+        checkoutUrl: String(d.checkoutUrl ?? ""),
+        qrCode: String(d.qrCode ?? ""),
+      });
+      toast.success("Đã tạo mã thanh toán PayOS!");
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
       setCreatingDeposit(false);
     }
   };
+
+  // Theo dõi phiếu nạp PayOS: webhook cộng tiền xong thì báo thành công.
+  useEffect(() => {
+    if (!deposit || depositStatus !== "pending" || !user) return;
+    let stopped = false;
+    const check = async () => {
+      const { data } = await db
+        .from("pending_deposits")
+        .select("status")
+        .eq("order_code", deposit.orderCode)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (stopped || !data) return;
+      const status = (data as { status: string }).status;
+      if (status === "approved") {
+        setDepositStatus("approved");
+        toast.success("Đã nhận tiền! Ví đã được cộng.");
+      } else if (status === "rejected") {
+        setDepositStatus("rejected");
+        toast.error("Giao dịch nạp ngân hàng bị từ chối.");
+      }
+    };
+    check();
+    const timer = setInterval(check, 3000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [deposit, depositStatus, user]);
 
   const [discountTable, setDiscountTable] = useState<Record<
     Network,
@@ -288,8 +384,27 @@ export function CardRecharge() {
     }
   }, [network, discountTable]);
 
+  // Giao diện VIP: trạng thái đang tải bảng giá.
+  if (vip && (isLoadingDiscount || !discountTable || denom === null)) {
+    return (
+      <section id="card" className="vip-product">
+        <div className="vip-product-inner">
+          <VipPageHeader
+            icon={CreditCard}
+            eyebrow="Nạp thẻ tự động"
+            title={<>Nạp thẻ <span className="vip-text-gold">chiết khấu thấp</span></>}
+            description="Đang tải bảng giá mới nhất từ hệ thống..."
+          />
+          <VipPanel>
+            <VipLoading label="Đang tải bảng giá..." rows={2} />
+          </VipPanel>
+        </div>
+      </section>
+    );
+  }
+
   // Nếu đang loading hoặc dữ liệu chưa sẵn sàng
-  if (isLoadingDiscount || !discountTable || denom === null) {
+  if (!vip && (isLoadingDiscount || !discountTable || denom === null)) {
     return (
       <section id="card" className="container mx-auto px-4 py-10 sm:py-14">
         <div className="text-center mb-8">
@@ -455,6 +570,347 @@ export function CardRecharge() {
     }
   };
 
+  // ---------- Giao diện VIP: bố cục hai cột, bảng chọn nhà mạng/mệnh giá + phiếu nhập thẻ ----------
+  if (vip) {
+    return (
+      <section id="card" className="vip-product">
+        <div className="vip-product-inner">
+          <VipPageHeader
+            icon={CreditCard}
+            eyebrow="Nạp thẻ tự động"
+            title={<>Nạp thẻ <span className="vip-text-gold">chiết khấu thấp</span></>}
+            description="Hỗ trợ 6 nhà mạng, tự động duyệt trong vài giây. Chọn nhà mạng, mệnh giá rồi nhập đúng serial và mã thẻ."
+            actions={
+              <span className="vip-status-pill is-gold">
+                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> Duyệt tự động 24/7
+              </span>
+            }
+          />
+
+          <VipPanel>
+            <Tabs defaultValue="card" className="w-full">
+              <TabsList className="vip-seg">
+                <TabsTrigger value="card" className="vip-seg-btn">
+                  <CreditCard aria-hidden="true" /> Thẻ cào
+                </TabsTrigger>
+                <TabsTrigger value="banking" className="vip-seg-btn">
+                  <Banknote aria-hidden="true" /> Banking (Duyệt nhanh)
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="card" className="mt-0">
+                <div className="vip-form-grid">
+                  <div className="vip-field-stack">
+                    <div>
+                      <div className="vip-field-label">
+                        <span>Chọn nhà mạng</span>
+                        <VipStatusPill tone="gold">6 nhà mạng</VipStatusPill>
+                      </div>
+                      <div className="vip-network-grid">
+                        {NETWORKS.map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            onClick={() => onNetworkChange(n)}
+                            className={`vip-network-tile ${network === n ? "is-active" : ""}`}
+                            aria-pressed={network === n}
+                          >
+                            <span className={`vip-network-bar bg-gradient-to-r ${NETWORK_COLORS[n]}`} />
+                            {n}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="vip-field-label">
+                        <span>Mệnh giá</span>
+                        <span>{entries.length} lựa chọn</span>
+                      </div>
+                      <div className="vip-denom-grid">
+                        {entries.map((e) => (
+                          <button
+                            key={e.denomination}
+                            type="button"
+                            onClick={() => setDenom(e.denomination)}
+                            className={`vip-denom-tile ${denom === e.denomination ? "is-active" : ""}`}
+                            aria-pressed={denom === e.denomination}
+                          >
+                            <span className="vip-denom-amount">{formatVND(e.denomination)}</span>
+                            <span className="vip-denom-fee">
+                              Phí {e.rate}% · Nhận {formatVND(creditedAmount(e.denomination, e.rate))}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="vip-summary-box">
+                    <div className="vip-field-label">
+                      <span>Nhập thông tin thẻ</span>
+                      <VipStatusPill tone={isComplete ? "success" : "muted"}>
+                        {isComplete ? "Đủ thông tin" : "Chưa đủ thông tin"}
+                      </VipStatusPill>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="serial" className="text-xs">Serial</Label>
+                      <Input
+                        id="serial"
+                        value={serial}
+                        onChange={(e) => {
+                          const value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+                          setSerial(value);
+                          setErrors((prev) => ({ ...prev, serial: undefined }));
+                        }}
+                        placeholder="Nhập số serial"
+                        maxLength={req.min ? 25 : req.s}
+                        inputMode="text"
+                        className={errors.serial ? "border-red-500" : ""}
+                      />
+                      {errors.serial && <p className="text-red-400 text-xs mt-1">{errors.serial}</p>}
+                    </div>
+
+                    <div>
+                      <Label htmlFor="pin" className="text-xs">Mã thẻ</Label>
+                      <Input
+                        id="pin"
+                        value={pin}
+                        onChange={(e) => {
+                          const value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+                          setPin(value);
+                          setErrors((prev) => ({ ...prev, pin: undefined }));
+                        }}
+                        placeholder="Nhập mã thẻ cào"
+                        maxLength={req.min ? 25 : req.p}
+                        inputMode="text"
+                        className={errors.pin ? "border-red-500" : ""}
+                      />
+                      {errors.pin && <p className="text-red-400 text-xs mt-1">{errors.pin}</p>}
+                    </div>
+
+                    <div className="vip-receipt">
+                      <div className="vip-receipt-row">
+                        <span>Mệnh giá</span>
+                        <strong>{formatVND(selected.denomination)}</strong>
+                      </div>
+                      <div className="vip-receipt-row">
+                        <span>Phí giao dịch</span>
+                        <strong className="text-warning">{selected.rate}%</strong>
+                      </div>
+                      <div className="vip-receipt-total">
+                        <span>Bạn nhận</span>
+                        <strong>{formatVND(credited)}</strong>
+                      </div>
+                    </div>
+
+                    <Button
+                      onClick={handleRecharge}
+                      disabled={submitting || cooldown > 0 || (user ? !isComplete : false)}
+                      className="vip-btn vip-btn-gold w-full h-12 text-base"
+                    >
+                      <Sparkles aria-hidden="true" />
+                      {submitting
+                        ? "Đang xử lý..."
+                        : cooldown > 0
+                        ? `Vui lòng chờ ${cooldown} giây`
+                        : user
+                        ? `Nạp ngay +${formatVND(credited)}`
+                        : "Đăng nhập để nạp"}
+                      <ArrowRight aria-hidden="true" />
+                    </Button>
+                    {cooldown > 0 && (
+                      <p className="text-center text-xs font-semibold text-red-400">
+                        Vui lòng chờ {cooldown} giây để nạp thẻ tiếp theo
+                      </p>
+                    )}
+                    {disabledReason && user && !isComplete && cooldown === 0 && (
+                      <p className="text-center text-[11px] text-muted-foreground">{disabledReason}</p>
+                    )}
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="banking" className="mt-0">
+                {!deposit ? (
+                  <div className="vip-form-grid">
+                    <div className="vip-field-stack">
+                      <div>
+                        <div className="vip-field-label">
+                          <span>Số tiền muốn nạp (VNĐ)</span>
+                          <VipStatusPill tone="gold">PayOS duyệt tự động</VipStatusPill>
+                        </div>
+                        <Input
+                          type="number"
+                          min={10000}
+                          step={10000}
+                          value={bankingAmount}
+                          onChange={(e) => setBankingAmount(Number(e.target.value))}
+                          placeholder="Ví dụ: 50000"
+                          className="h-14 text-xl font-display font-black"
+                        />
+                        <div className="vip-amount-chips">
+                          {[10000, 20000, 50000, 100000, 200000, 500000].map((v) => (
+                            <button
+                              key={v}
+                              type="button"
+                              className={`vip-amount-chip ${bankingAmount === v ? "is-active" : ""}`}
+                              onClick={() => setBankingAmount(v)}
+                            >
+                              {formatVND(v)}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        Hệ thống tạo mã thanh toán PayOS riêng cho bạn. Quét VietQR hoặc mở PayOS, chuyển đúng số tiền và
+                        đúng nội dung, tiền vào ví tự động sau 1–3 phút.
+                      </p>
+                    </div>
+
+                    <div className="vip-summary-box">
+                      <div className="vip-field-label">
+                        <span>Phiếu nạp ngân hàng</span>
+                        <Banknote className="w-4 h-4 text-warning" aria-hidden="true" />
+                      </div>
+                      <div className="vip-receipt">
+                        <div className="vip-receipt-row">
+                          <span>Phương thức</span>
+                          <strong>PayOS · VietQR</strong>
+                        </div>
+                        <div className="vip-receipt-row">
+                          <span>Số tiền</span>
+                          <strong>{formatVND(bankingAmount || 0)}</strong>
+                        </div>
+                        <div className="vip-receipt-row">
+                          <span>Thời gian duyệt</span>
+                          <strong>Tự động 24/7</strong>
+                        </div>
+                      </div>
+                      <Button
+                        onClick={createBankingDeposit}
+                        disabled={creatingDeposit}
+                        className="vip-btn vip-btn-gold w-full h-12 text-base"
+                      >
+                        {creatingDeposit ? "Đang tạo mã..." : "Tạo mã thanh toán"}
+                        <ArrowRight aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="vip-bank-grid">
+                    <div className="vip-bank-info">
+                      <div className="vip-field-label">
+                        <span>Thông tin chuyển khoản</span>
+                        {depositStatus === "approved" ? (
+                          <VipStatusPill tone="success">Đã thanh toán</VipStatusPill>
+                        ) : depositStatus === "rejected" ? (
+                          <VipStatusPill tone="danger">Bị từ chối</VipStatusPill>
+                        ) : (
+                          <VipStatusPill tone="warning">Đang chờ thanh toán</VipStatusPill>
+                        )}
+                      </div>
+                      {depositStatus === "approved" ? (
+                        <div className="vip-copy-box">
+                          <div>
+                            <span className="vip-bank-row-label">Kết quả</span>
+                            <div className="vip-bank-row-value">Đã cộng {formatVND(deposit.amount)} vào ví</div>
+                          </div>
+                          <Check className="w-5 h-5" />
+                        </div>
+                      ) : depositStatus === "rejected" ? (
+                        <div className="vip-copy-box">
+                          <div>
+                            <span className="vip-bank-row-label">Trạng thái</span>
+                            <div className="vip-bank-row-value">Giao dịch bị từ chối. Tạo mã mới để thử lại.</div>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="vip-bank-row">
+                            <span className="vip-bank-row-label">Ngân hàng</span>
+                            <span className="vip-bank-row-value">
+                              {BANK_NAMES[deposit.bin] ?? `Ngân hàng (BIN ${deposit.bin})`}
+                            </span>
+                          </div>
+                          <div className="vip-bank-row">
+                            <div>
+                              <span className="vip-bank-row-label">Số tài khoản</span>
+                              <div className="vip-bank-row-value font-mono tracking-wider">
+                                {deposit.accountNumber}
+                              </div>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => copyToClipboard(deposit.accountNumber)}
+                              aria-label="Sao chép số tài khoản"
+                            >
+                              <Copy className="w-4 h-4" />
+                            </Button>
+                          </div>
+                          <div className="vip-bank-row">
+                            <span className="vip-bank-row-label">Chủ tài khoản</span>
+                            <span className="vip-bank-row-value uppercase">{deposit.accountName}</span>
+                          </div>
+                          <div className="vip-copy-box">
+                            <div>
+                              <span className="vip-bank-row-label">Nội dung chuyển khoản</span>
+                              <div className="vip-copy-code">{deposit.description}</div>
+                            </div>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => copyToClipboard(deposit.description)}
+                              className="font-bold"
+                            >
+                              {copied ? <Check className="w-4 h-4 mr-1.5" /> : <Copy className="w-4 h-4 mr-1.5" />} SAO
+                              CHÉP
+                            </Button>
+                          </div>
+                          {deposit.checkoutUrl && (
+                            <Button
+                              variant="secondary"
+                              className="vip-btn vip-btn-gold w-full"
+                              onClick={() => window.open(deposit.checkoutUrl, "_blank", "noopener,noreferrer")}
+                            >
+                              Thanh toán trên PayOS
+                            </Button>
+                          )}
+                        </>
+                      )}
+                      <Button variant="outline" className="vip-btn vip-btn-ghost w-full" onClick={resetDeposit}>
+                        Thay đổi số tiền hoặc tạo mã mới
+                      </Button>
+                    </div>
+                    <div className="vip-summary-box">
+                      {depositStatus === "pending" ? (
+                        <QRCodeDisplay deposit={deposit} />
+                      ) : (
+                        <div className="flex flex-col items-center justify-center p-6 rounded-3xl bg-white shadow-xl text-center">
+                          <Check className={depositStatus === "approved" ? "w-12 h-12 text-green-500 mb-3" : "w-12 h-12 text-red-500 mb-3"} />
+                          <p className="font-bold text-lg text-black">
+                            {depositStatus === "approved" ? "Đã thanh toán" : "Giao dịch bị từ chối"}
+                          </p>
+                          <p className="text-sm text-gray-500 mt-1">
+                            {depositStatus === "approved"
+                              ? `Đã cộng ${formatVND(deposit.amount)} vào ví.`
+                              : "Tạo mã mới để thử lại."}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </TabsContent>
+            </Tabs>
+          </VipPanel>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section id="card" className="container mx-auto px-4 py-10 sm:py-14">
       <div className="text-center mb-8">
@@ -614,12 +1070,12 @@ export function CardRecharge() {
 
           <TabsContent value="banking">
             <div className="space-y-6">
-              {!depositCode ? (
+              {!deposit ? (
                 <div className="space-y-4 max-w-md mx-auto py-8">
                   <div className="text-center mb-6">
                     <Banknote className="w-12 h-12 text-primary mx-auto mb-2 opacity-50" />
                     <h3 className="font-bold text-lg">Nạp tiền qua Ngân hàng</h3>
-                    <p className="text-xs text-muted-foreground">Hệ thống duyệt tự động qua Casso trong 1-3 phút.</p>
+                    <p className="text-xs text-muted-foreground">Hệ thống duyệt tự động qua PayOS trong 1-3 phút.</p>
                   </div>
                   <div>
                     <Label>Số tiền muốn nạp (VNĐ)</Label>
@@ -641,39 +1097,75 @@ export function CardRecharge() {
                 <div className="grid md:grid-cols-2 gap-8 items-start py-4">
                   <div className="space-y-4">
                     <div className="p-5 rounded-2xl bg-secondary/30 border border-border/50 space-y-4">
-                      <div>
-                        <Label className="text-[10px] uppercase text-muted-foreground font-bold">Ngân hàng</Label>
-                        <div className="font-bold text-primary">MB BANK (Ngân hàng Quân Đội)</div>
-                      </div>
-                      <div>
-                        <Label className="text-[10px] uppercase text-muted-foreground font-bold">Số tài khoản</Label>
-                        <div className="flex items-center justify-between">
-                          <span className="font-mono font-black text-xl tracking-wider">0383732749</span>
-                          <Button variant="ghost" size="sm" onClick={() => copyToClipboard("0383732749")} className="h-8 w-8 p-0">
-                            <Copy className="w-4 h-4" />
-                          </Button>
+                      {depositStatus === "approved" ? (
+                        <div className="text-center py-4">
+                          <Check className="w-10 h-10 text-green-500 mx-auto mb-2" />
+                          <div className="font-bold text-primary">Đã thanh toán</div>
+                          <p className="text-xs text-muted-foreground mt-1">Đã cộng {formatVND(deposit.amount)} vào ví.</p>
                         </div>
-                      </div>
-                      <div>
-                        <Label className="text-[10px] uppercase text-muted-foreground font-bold">Chủ tài khoản</Label>
-                        <div className="font-bold uppercase">NGUYEN NHAT HAO</div>
-                      </div>
-                      <div className="p-4 bg-primary/10 rounded-xl border-2 border-primary/30 animate-pulse-glow">
-                        <Label className="text-[10px] uppercase text-primary font-black">Nội dung chuyển khoản</Label>
-                        <div className="flex items-center justify-between mt-1">
-                          <span className="font-mono font-black text-2xl text-primary">{depositCode}</span>
-                          <Button variant="secondary" size="sm" onClick={() => copyToClipboard(depositCode)} className="font-bold">
-                            {copied ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />} SAO CHÉP
-                          </Button>
+                      ) : depositStatus === "rejected" ? (
+                        <div className="text-center py-4">
+                          <div className="font-bold text-red-500">Giao dịch bị từ chối</div>
+                          <p className="text-xs text-muted-foreground mt-1">Tạo mã mới để thử lại.</p>
                         </div>
-                      </div>
+                      ) : (
+                        <>
+                          <div>
+                            <Label className="text-[10px] uppercase text-muted-foreground font-bold">Ngân hàng</Label>
+                            <div className="font-bold text-primary">
+                              {BANK_NAMES[deposit.bin] ?? `Ngân hàng (BIN ${deposit.bin})`}
+                            </div>
+                          </div>
+                          <div>
+                            <Label className="text-[10px] uppercase text-muted-foreground font-bold">Số tài khoản</Label>
+                            <div className="flex items-center justify-between">
+                              <span className="font-mono font-black text-xl tracking-wider">{deposit.accountNumber}</span>
+                              <Button variant="ghost" size="sm" onClick={() => copyToClipboard(deposit.accountNumber)} className="h-8 w-8 p-0">
+                                <Copy className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </div>
+                          <div>
+                            <Label className="text-[10px] uppercase text-muted-foreground font-bold">Chủ tài khoản</Label>
+                            <div className="font-bold uppercase">{deposit.accountName}</div>
+                          </div>
+                          <div className="p-4 bg-primary/10 rounded-xl border-2 border-primary/30 animate-pulse-glow">
+                            <Label className="text-[10px] uppercase text-primary font-black">Nội dung chuyển khoản</Label>
+                            <div className="flex items-center justify-between mt-1">
+                              <span className="font-mono font-black text-2xl text-primary">{deposit.description}</span>
+                              <Button variant="secondary" size="sm" onClick={() => copyToClipboard(deposit.description)} className="font-bold">
+                                {copied ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />} SAO CHÉP
+                              </Button>
+                            </div>
+                          </div>
+                          {deposit.checkoutUrl && (
+                            <Button onClick={() => window.open(deposit.checkoutUrl, "_blank", "noopener,noreferrer")} className="w-full bg-gradient-primary text-primary-foreground">
+                              Thanh toán trên PayOS
+                            </Button>
+                          )}
+                        </>
+                      )}
                     </div>
-                    <Button variant="link" className="w-full text-muted-foreground text-xs" onClick={() => setDepositCode(null)}>
+                    <Button variant="link" className="w-full text-muted-foreground text-xs" onClick={resetDeposit}>
                       Thay đổi số tiền hoặc tạo mã mới
                     </Button>
                   </div>
                   
-                  <QRCodeDisplay amount={bankingAmount} depositCode={depositCode!} />
+                  {depositStatus === "pending" ? (
+                    <QRCodeDisplay deposit={deposit} />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center p-6 rounded-3xl bg-white shadow-xl text-center">
+                      <Check className={depositStatus === "approved" ? "w-12 h-12 text-green-500 mb-3" : "w-12 h-12 text-red-500 mb-3"} />
+                      <p className="font-bold text-lg text-black">
+                        {depositStatus === "approved" ? "Đã thanh toán" : "Giao dịch bị từ chối"}
+                      </p>
+                      <p className="text-sm text-gray-500 mt-1">
+                        {depositStatus === "approved"
+                          ? `Đã cộng ${formatVND(deposit.amount)} vào ví.`
+                          : "Tạo mã mới để thử lại."}
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

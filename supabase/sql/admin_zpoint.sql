@@ -12,9 +12,11 @@ security definer
 set search_path to 'public'
 as $function$
 declare
-  _z_point bigint;
+  _z_point numeric(14,2);
   _until timestamptz;
   _renew boolean;
+  _vip_until timestamptz;
+  _vip_renew boolean;
   _tx jsonb;
 begin
   if not public.has_role(auth.uid(), 'admin'::app_role) then
@@ -23,8 +25,10 @@ begin
 
   select coalesce(z_point, 0),
          auto_checkin_until,
-         coalesce(auto_checkin_renew, false)
-    into _z_point, _until, _renew
+         coalesce(auto_checkin_renew, false),
+         vip_until,
+         coalesce(vip_renew, false)
+    into _z_point, _until, _renew, _vip_until, _vip_renew
     from public.profiles
    where id = _user_id;
 
@@ -55,6 +59,8 @@ begin
     'z_point', _z_point,
     'auto_checkin_until', _until,
     'auto_checkin_renew', _renew,
+    'vip_until', _vip_until,
+    'vip_renew', _vip_renew,
     'transactions', _tx
   );
 end
@@ -63,7 +69,7 @@ $function$;
 revoke all on function public.admin_zpoint_detail(uuid) from public, anon;
 grant execute on function public.admin_zpoint_detail(uuid) to authenticated;
 
--- 2. Hủy gói Z-Point của user và hoàn tiền vào ví (0 đến 20.000₫).
+-- 2. Hủy gói Z-Point của user và hoàn tiền vào ví (0 đến 10.000₫).
 create or replace function public.admin_cancel_zpoint(_user_id uuid, _refund bigint)
 returns jsonb
 language plpgsql
@@ -77,7 +83,7 @@ begin
     raise exception 'forbidden';
   end if;
 
-  if _refund_amount < 0 or _refund_amount > 20000 then
+  if _refund_amount < 0 or _refund_amount > 10000 then
     return jsonb_build_object('ok', false, 'error', 'refund_out_of_range');
   end if;
 

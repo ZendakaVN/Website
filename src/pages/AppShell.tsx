@@ -1,17 +1,30 @@
-import { ReactNode, useState, useEffect, useMemo, useCallback } from "react";
+import { ReactNode, useState, useEffect, useMemo, useRef, type RefObject } from "react";
 import { Header } from "./Header";
 import { useAuth } from "@/context/AuthContext";
 import { Moon, Sun } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { TransactionTicker } from "./TransactionTicker";
 import { isVideoBackgroundUrl, isAllowedBackgroundUrl } from "@/lib/backgroundUrl";
+import { useVipTheme } from "@/context/VipThemeContext";
+import { useTheme } from "@/context/ThemeContext";
+import { VipHeader, VipBottomNav } from "@/components/vip/VipHeader";
+import { VipBadge } from "@/components/vip/ui";
 
 // Hook xử lý Parallax toàn cục
-function useGlobalMouseParallax(intensity = 10) {
+function useGlobalMouseParallax(intensity = 10, glowRef?: RefObject<HTMLDivElement | null>, enabled = true) {
   // isLowPower: thiết bị không có chuột (điện thoại, máy tính bảng) -> tắt hết hiệu ứng
-  const [isLowPower, setIsLowPower] = useState(false);
+  // Khởi tạo ngay từ lần vẽ đầu: tránh ảnh nền nháy phóng 1.05 rồi mới thu lại trên điện thoại.
+  const [isLowPower, setIsLowPower] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const isTouchDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    return isTouchDevice || !canHover;
+  });
 
   useEffect(() => {
+    // Giao diện VIP / trang VIP dùng nền riêng nhẹ hơn: không chạy parallax hay đèn chuột.
+    // (AppShell không vẽ phần tử đèn chuột khi premiumSurface bật nên không cần dọn gì.)
+    if (!enabled) return;
     const isTouchDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
     // Chỉ tắt khi thiết bị thật sự không có chuột (cảm ứng). Cửa sổ hẹp trên máy tính vẫn bật.
     const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -21,27 +34,39 @@ function useGlobalMouseParallax(intensity = 10) {
       return;
     }
 
-    const handleMouseMove = (e: MouseEvent) => {
-      // Sử dụng CSS Variables để tránh React re-render, giảm TBT đáng kể
+    // Mỗi lần chuột nhích là trình duyệt phải vẽ lại cả trang. Gom lại mỗi khung hình
+    // một lần (requestAnimationFrame) để cuộn và di chuột nhẹ hơn.
+    let frame = 0;
+    let lastX = 0;
+    let lastY = 0;
+    const apply = () => {
+      frame = 0;
       const centerX = window.innerWidth / 2;
       const centerY = window.innerHeight / 2;
-
-      // Nền chạy ngược hướng chuột
-      const moveX = -(e.clientX - centerX) / intensity;
-      const moveY = -(e.clientY - centerY) / intensity;
-
       const rootStyle = document.documentElement.style;
-      rootStyle.setProperty('--parallax-x', `${moveX}px`);
-      rootStyle.setProperty('--parallax-y', `${moveY}px`);
+      rootStyle.setProperty('--parallax-x', `${-(lastX - centerX) / intensity}px`);
+      rootStyle.setProperty('--parallax-y', `${-(lastY - centerY) / intensity}px`);
+      // Đèn quanh chuột chỉ dịch chuyển bằng transform trên một lớp nhỏ riêng:
+      // không đổi biến CSS toàn trang, không vẽ lại gradient toàn màn hình mỗi khung hình.
+      const glow = glowRef?.current;
+      if (glow) {
+        glow.style.transform = `translate3d(${lastX}px, ${lastY}px, 0)`;
+        glow.style.opacity = '1';
+      }
+    };
 
-      // Vị trí đèn phát sáng quanh chuột
-      rootStyle.setProperty('--cursor-x', `${e.clientX}px`);
-      rootStyle.setProperty('--cursor-y', `${e.clientY}px`);
-      rootStyle.setProperty('--cursor-glow', '1');
+    const handleMouseMove = (e: MouseEvent) => {
+      // Bỏ qua khi chuột gần như không đổi vị trí.
+      if (Math.abs(e.clientX - lastX) < 1 && Math.abs(e.clientY - lastY) < 1) return;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      if (frame) return;
+      frame = requestAnimationFrame(apply);
     };
 
     const handleMouseLeave = () => {
-      document.documentElement.style.setProperty('--cursor-glow', '0');
+      const glow = glowRef?.current;
+      if (glow) glow.style.opacity = '0';
     };
 
     // Đăng ký sự kiện vào window ngay khi component mount
@@ -49,60 +74,45 @@ function useGlobalMouseParallax(intensity = 10) {
     document.addEventListener('mouseleave', handleMouseLeave);
 
     return () => {
+      if (frame) cancelAnimationFrame(frame);
       window.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseleave', handleMouseLeave);
     };
-  }, [intensity]);
+  }, [intensity, glowRef, enabled]);
 
   return { isLowPower };
 }
 
-export function AppShell({ children, hideNav, forceTheme }: { children: ReactNode; hideNav?: boolean; forceTheme?: 'light' | 'dark' }) {
+export function AppShell({ children, hideNav }: { children: ReactNode; hideNav?: boolean }) {
   const { profile } = useAuth();
-  const { isLowPower } = useGlobalMouseParallax(10); 
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    if (forceTheme) return forceTheme;
-    const saved = localStorage.getItem('theme');
-    return saved === 'dark' || saved === 'light' ? saved : 'light';
-  });
+  const { active: vipActive } = useVipTheme();
+  const { theme, toggleTheme } = useTheme();
+  const location = useLocation();
+  // premiumSurface = đang bật giao diện VIP toàn site.
+  // Khi đó dùng nền VIP nhẹ (không ảnh nền, không video, không parallax, không đèn chuột).
+  const premiumSurface = vipActive;
+  const glowRef = useRef<HTMLDivElement | null>(null);
+  const { isLowPower } = useGlobalMouseParallax(20, glowRef, !premiumSurface);
   const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
+    // Giao diện VIP dùng header cố định riêng, không cần trạng thái thu gọn header.
+    // Bỏ hẳn listener cuộn để không ép React render lại theo từng khung hình cuộn.
+    if (vipActive) return;
     let lastY = window.scrollY;
     const onScroll = () => {
       const currentY = window.scrollY;
-      if (currentY <= 40) {
-        setIsScrolled(false);
-      } else if (currentY > lastY + 4) {
-        setIsScrolled(true);
-      } else if (currentY < lastY - 4) {
-        setIsScrolled(false);
-      }
+      let next: boolean | null = null;
+      if (currentY <= 40) next = false;
+      else if (currentY > lastY + 4) next = true;
+      else if (currentY < lastY - 4) next = false;
       lastY = currentY;
+      if (next === null) return;
+      setIsScrolled((prev) => (prev === next ? prev : next));
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  const toggleTheme = useCallback(() => {
-    setTheme(prev => prev === 'dark' ? 'light' : 'dark');
-  }, []);
-
-  useEffect(() => {
-    if (forceTheme) {
-      setTheme(forceTheme);
-    }
-  }, [forceTheme]);
-
-  // Cập nhật class vào thẻ html để Tailwind/CSS nhận diện
-  useEffect(() => {
-    const root = window.document.documentElement;
-    root.classList.remove('dark', 'light');
-    root.classList.add(theme);
-    if (!forceTheme) {
-      localStorage.setItem('theme', theme);
-    }
-  }, [theme, forceTheme]);
+  }, [vipActive]);
 
   // Đảm bảo lấy đúng background_url từ profile dù profile có thể đang load
   const rawUrl = profile?.background_url ?? null;
@@ -112,9 +122,20 @@ export function AppShell({ children, hideNav, forceTheme }: { children: ReactNod
     ? rawUrl.trim().replace(/"/g, '%22').replace(/'/g, '%27')
     : null;
 
-  // Thiết lập hình nền mặc định cho Theme Light nếu người dùng chưa tự đổi
-  if (!backgroundUrl && theme === 'light') {
-    backgroundUrl = "https://haycafe.vn/wp-content/uploads/2021/12/Hinh-nen-mau-trang-dep.jpeg";
+  // Hình nền do người dùng tự đặt (dùng cho cả giao diện VIP). Không áp dụng ảnh mặc định của theme thường.
+  const vipBackgroundUrl = typeof rawUrl === "string" && rawUrl.trim() !== "" && isAllowedBackgroundUrl(rawUrl)
+    ? rawUrl.trim().replace(/"/g, '%22').replace(/'/g, '%27')
+    : null;
+  const vipIsVideoBg = vipBackgroundUrl ? isVideoBackgroundUrl(vipBackgroundUrl) : false;
+
+  // Hình nền mặc định theo theme khi người dùng chưa tự đặt (theme lấy theo máy lúc mới vào).
+  if (!backgroundUrl) {
+    if (theme === 'light') {
+      backgroundUrl = "/backgrounds/light-default.webp";
+    }
+    if (theme === 'dark') {
+      backgroundUrl = "/backgrounds/dark-default.webp";
+    }
   }
 
   const hasBackground = !!backgroundUrl;
@@ -122,18 +143,34 @@ export function AppShell({ children, hideNav, forceTheme }: { children: ReactNod
 
   return (
     <div className="min-h-screen flex flex-col relative overflow-x-clip">
-      {/* Nút chuyển đổi giao diện cố định */}
-      <button 
-        onClick={toggleTheme}
-        className="fixed bottom-6 right-6 z-[100] w-12 h-12 flex items-center justify-center rounded-full bg-background/80 backdrop-blur-xl border border-border shadow-2xl hover:scale-110 active:scale-95 transition-all group ring-1 ring-border/50"
-        title={theme === 'dark' ? "Chuyển sang chế độ sáng" : "Chuyển sang chế độ tối"}
-      >
-        {theme === 'dark' ? (
-          <Moon className="w-5 h-5 text-primary group-hover:rotate-12 transition-transform" />
-        ) : (
-          <Sun className="w-4 h-4 text-warning group-hover:rotate-45 transition-transform" />
-        )}
-      </button>
+      {/* Nút chuyển đổi giao diện cố định ở đáy màn hình.
+          Giao diện VIP dùng nút riêng cùng vị trí (chỉ hiện trên máy tính);
+          trên điện thoại VIP có nút Sáng/Tối trên header. */}
+      {premiumSurface && !hideNav && (
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="vip-desktop-theme-toggle"
+          aria-label={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+          title={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+        >
+          {theme === "dark" ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+          <span>{theme === "dark" ? "Giao diện sáng" : "Giao diện tối"}</span>
+        </button>
+      )}
+      {!premiumSurface && (
+        <button 
+          onClick={toggleTheme}
+          className="fixed bottom-6 right-6 z-[100] w-12 h-12 flex items-center justify-center rounded-full bg-background/95 sm:bg-background/80 sm:backdrop-blur-xl border border-border shadow-2xl hover:scale-110 active:scale-95 transition-all group ring-1 ring-border/50"
+          title={theme === 'dark' ? "Chuyển sang chế độ sáng" : "Chuyển sang chế độ tối"}
+        >
+          {theme === 'dark' ? (
+            <Moon className="w-5 h-5 text-primary group-hover:rotate-12 transition-transform" />
+          ) : (
+            <Sun className="w-4 h-4 text-warning group-hover:rotate-45 transition-transform" />
+          )}
+        </button>
+      )}
 
       {/* CSS Override cho Light Mode - Giúp load nhanh và màu sắc dịu nhẹ */}
       <style>{`
@@ -157,9 +194,8 @@ export function AppShell({ children, hideNav, forceTheme }: { children: ReactNod
           --ring: 262 83% 58%;
         }
         .light .glass-card {
-          background: rgba(255, 255, 255, 0.85); /* Tăng độ đục để text nổi bật hơn trên nền sáng */
+          background: rgba(255, 255, 255, 0.92); /* Đủ đục để đọc rõ, không cần làm mờ nền phía sau */
           border-color: rgba(0, 0, 0, 0.05);
-          backdrop-filter: blur(12px);
           box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.04);
         }
         .light .ticker-card-bg {
@@ -168,8 +204,33 @@ export function AppShell({ children, hideNav, forceTheme }: { children: ReactNod
         }
       `}</style>
 
-      {/* Lớp nền Parallax cố định cho toàn trang */}
-      <div className={`fixed inset-0 -z-10 pointer-events-none overflow-hidden transition-colors duration-500 ${theme === 'dark' ? 'bg-[#0a0b14]' : 'bg-[#f8fafc]'}`}>
+      {/* Lớp nền cố định cho toàn trang.
+          Giao diện VIP dùng nền gradient tĩnh nhẹ: không ảnh người dùng, không video, không parallax. */}
+      {premiumSurface ? (
+        vipBackgroundUrl ? (
+          <div className="vip-backdrop app-bg-fixed" aria-hidden="true">
+            {vipIsVideoBg ? (
+              <video
+                key={vipBackgroundUrl}
+                className="vip-backdrop-media"
+                src={vipBackgroundUrl}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+              />
+            ) : (
+              <div
+                className="vip-backdrop-media"
+                style={{ backgroundImage: `url("${vipBackgroundUrl}")` }}
+              />
+            )}
+            <span className="vip-backdrop-scrim" />
+          </div>
+        ) : null
+      ) : (
+      <div className={`fixed inset-x-0 top-0 app-bg-fixed -z-10 pointer-events-none overflow-hidden transition-colors duration-500 ${theme === 'dark' ? 'bg-[#0a0b14]' : 'bg-[#f8fafc]'}`}>
         {/* Lớp Gradient tĩnh (Không di chuyển để giảm tải GPU) */}
         <div 
           className="absolute inset-0 z-0 opacity-60"
@@ -184,9 +245,10 @@ export function AppShell({ children, hideNav, forceTheme }: { children: ReactNod
         <div
           className={`absolute inset-0 transition-opacity duration-1000 ${hasBackground ? 'opacity-100' : 'opacity-0'}`}
           style={{ 
-            transform: isLowPower ? 'none' : `translate3d(var(--parallax-x, 0), var(--parallax-y, 0), 0) scale(1.15)`,
+            transform: isLowPower ? 'none' : `translate3d(var(--parallax-x, 0), var(--parallax-y, 0), 0) scale(1.05)`,
             transition: isLowPower ? 'none' : 'transform 0.12s ease-out',
-            willChange: 'transform',
+            // Chỉ giữ lớp riêng khi có hiệu ứng; điện thoại không cần và tốn bộ nhớ.
+            willChange: isLowPower ? 'auto' : 'transform',
           }}
         >
           {hasBackground && (
@@ -211,26 +273,37 @@ export function AppShell({ children, hideNav, forceTheme }: { children: ReactNod
           <div className={`absolute inset-0 transition-colors duration-500 ${theme === 'dark' ? 'bg-black/60' : 'bg-white/40'}`} />
         </div>
       </div>
+      )}
 
       {/* Đèn phát sáng nhỏ quanh chuột, nằm trên nội dung để luôn thấy được (chỉ trên máy tính có chuột) */}
-      {!isLowPower && (
+      {!isLowPower && !premiumSurface && (
         <div
+          ref={glowRef}
           aria-hidden
-          className="pointer-events-none fixed inset-0 z-[90]"
+          className="pointer-events-none fixed left-0 top-0 z-[90] w-[140px] h-[140px] -ml-[70px] -mt-[70px]"
           style={{
             background: theme === 'dark'
-              ? 'radial-gradient(circle 70px at var(--cursor-x, -500px) var(--cursor-y, -500px), rgba(150, 210, 255, 0.35) 0%, rgba(150, 210, 255, 0.10) 50%, transparent 72%)'
-              : 'radial-gradient(circle 70px at var(--cursor-x, -500px) var(--cursor-y, -500px), rgba(70, 130, 255, 0.26) 0%, rgba(70, 130, 255, 0.08) 50%, transparent 72%)',
-            opacity: 'var(--cursor-glow, 0)',
+              ? 'radial-gradient(circle 70px at center, rgba(150, 210, 255, 0.35) 0%, rgba(150, 210, 255, 0.10) 50%, transparent 72%)'
+              : 'radial-gradient(circle 70px at center, rgba(70, 130, 255, 0.26) 0%, rgba(70, 130, 255, 0.08) 50%, transparent 72%)',
+            opacity: 0,
+            transform: 'translate3d(-500px, -500px, 0)',
             transition: 'opacity 0.4s ease',
-            mixBlendMode: theme === 'dark' ? 'screen' : 'normal',
+            willChange: 'transform, opacity',
+            // Bỏ mix-blend-mode: nó buộc trình duyệt trộn cả trang mỗi lần vẽ, gây giật khi cuộn.
           }}
         />
       )}
 
       {/* Unified Header & Ticker Block - Hợp nhất khung để tránh lỗi tràn icon/chữ */}
-      {!hideNav && (
-        <header className="fixed top-0 left-0 right-0 z-[100] backdrop-blur-md bg-background/80 border-b border-border/40 shadow-sm transition-all duration-300">
+      {/* Điện thoại dùng nền đặc thay cho làm mờ: mờ phía sau header bắt máy vẽ lại liên tục khi cuộn. */}
+      {!hideNav && vipActive && (
+        <header className="vip-header-wrap">
+          {/* Không render thanh ticker chạy chữ trong giao diện VIP: giảm tải vẽ lại liên tục ở header cố định. */}
+          <VipHeader />
+        </header>
+      )}
+      {!hideNav && !vipActive && (
+        <header className="app-shell-header fixed top-0 left-0 right-0 z-[100] bg-background/95 sm:bg-background/80 sm:backdrop-blur-md border-b border-border/40 shadow-sm transition-all duration-300">
           <TransactionTicker />
           <div
             className={`transition-all duration-300 overflow-hidden ${
@@ -242,10 +315,41 @@ export function AppShell({ children, hideNav, forceTheme }: { children: ReactNod
         </header>
       )}
 
-      <main className={`flex-1 relative z-10 ${!hideNav ? "pt-[105px]" : ""}`}>
-        {children}
+      <main className={`flex-1 relative z-10 ${!hideNav ? (vipActive ? "vip-shell-main" : "pt-[105px]") : ""}`}>
+        {vipActive ? <div key={location.pathname} className="vip-route">{children}</div> : children}
       </main>
-      <footer className="border-t border-border/40 py-6 text-center text-xs text-muted-foreground">
+      {!hideNav && vipActive && <VipBottomNav />}
+      {vipActive && (
+        <footer className="vip-footer">
+          <div className="vip-footer-inner">
+            <div className="vip-footer-brand">
+              <div className="flex items-center gap-2.5">
+                <span className="vip-brand-mark"><img src="/logo-80.webp" alt="" width="40" height="40" loading="lazy" decoding="async" /></span>
+                <span className="flex flex-col leading-none">
+                  <span className="vip-brand-name">ZendakaVN</span>
+                  <span className="vip-brand-sub">Premium Store</span>
+                </span>
+                <VipBadge label="VIP" size="xs" />
+              </div>
+              <p>Không gian mua sắm cao cấp dành cho thành viên VIP: nạp thẻ, Robux, cày game và Z-Point trong một trải nghiệm liền mạch.</p>
+            </div>
+            <nav className="vip-footer-links" aria-label="Liên kết chân trang">
+              <Link to="/z-point">Z-Point & điểm danh</Link>
+              <Link to="/transactions">Lịch sử giao dịch</Link>
+              <Link to="/my-robux-orders">Đơn Robux</Link>
+              <Link to="/my-boosting-orders">Đơn cày</Link>
+              <Link to="/settings">Cài đặt & VIP</Link>
+              <Link to="/account/PrivacyPolicy">Chính sách bảo mật</Link>
+              <Link to="/account/TermsofService">Điều khoản sử dụng</Link>
+            </nav>
+          </div>
+          <div className="vip-footer-bottom">
+            <span>© {new Date().getFullYear()} Shop Zendaka — Nạp thẻ & Robux uy tín. Mọi giao dịch tự động 24/7.</span>
+            <span>Thiết kế riêng cho thành viên VIP.</span>
+          </div>
+        </footer>
+      )}
+      <footer className={`${vipActive ? "hidden" : ""} border-t border-border/40 py-6 text-center text-xs text-muted-foreground`}>
         <p>© {new Date().getFullYear()} Shop Zendaka — Nạp thẻ & Robux uy tín. Mọi giao dịch tự động 24/7.</p>
         <div className="mt-2 flex items-center justify-center gap-4">
           <Link to="/account/PrivacyPolicy" className="hover:text-primary transition-colors font-semibold">

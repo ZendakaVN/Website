@@ -1,0 +1,634 @@
+/* ==========================================================================
+   ZENDAKAVN — VIP VIBRANT (bản dịu): thêm vài màu nhấn tím/xanh bên cạnh vàng,
+   nền và thẻ giữ tông trung tính, ít gradient.
+   ========================================================================== */
+
+html.vip-active {
+  --vip-cta: linear-gradient(120deg, hsl(44 84% 62%) 0%, hsl(268 72% 64%) 100%);
+  --vip-cta-ink: hsl(250 46% 8%);
+  --vip-ink-soft: hsl(206 86% 68%);
+  --gradient-primary: var(--vip-cta);
+  --gradient-gold: var(--vip-cta);
+}
+
+html.light.vip-active {
+  --vip-cta: linear-gradient(120deg, hsl(266 72% 52%) 0%, hsl(210 76% 48%) 100%);
+  --vip-cta-ink: hsl(0 0% 100%);
+  --vip-ink-soft: hsl(266 62% 44%);
+  --vip-violet: hsl(266 68% 52%);
+  --vip-cyan: hsl(198 74% 42%);
+  --vip-rose: hsl(332 68% 50%);
+  --vip-emerald: hsl(156 62% 34%);
+  --gradient-primary: var(--vip-cta);
+  --gradient-gold: var(--vip-cta);
+}
+
+/* ---------- Nền: tông trung tính, 2 vệt màu nhẹ ---------- */
+html.vip-active body {
+  background-color: hsl(240 40% 4%);
+  background-image:
+    radial-gradient(880px 560px at 10% -8%, hsl(268 60% 28% / 0.28), transparent 62%),
+    radial-gradient(800px 520px at 92% 0%, hsl(196 64% 30% / 0.16), transparent 60%),
+    linear-gradient(180deg, hsl(244 38% 6%), hsl(230 42% 4%) 50%, hsl(250 38% 5%));
+}
+
+html.vip-active .vip-backdrop {
+  background:
+    radial-gradient(880px 520px at 10% -8%, hsl(268 62% 34% / 0.28), transparent 62%),
+    radial-gradient(800px 520px at 92% 0%, hsl(194 64% 34% / 0.16), transparent 60%),
+    linear-gradient(180deg, hsl(246 40% 6%), hsl(232 44% 4%) 55%, hsl(252 40% 5%));
+}
+
+html.light.vip-active body {
+  background-color: hsl(240 40% 98%);
+  background-image:
+    radial-gradient(880px 560px at 8% -8%, hsl(268 80% 88% / 0.42), transparent 62%),
+    radial-gradient(820px 520px at 94% 0%, hsl(196 82% 82% / 0.36), transparent 60%),
+    linear-gradient(170deg, hsl(250 50% 99%), hsl(220 40% 97%));
+}
+
+html.light.vip-active .vip-backdrop {
+  background:
+    radial-gradient(880px 520px at 8% -8%, hsl(268 80% 88% / 0.42), transparent 62%),
+    radial-gradient(820px 520px at 94% 0%, hsl(196 82% 82% / 0.36), transparent 60%),
+    linear-gradient(170deg, hsl(250 50% 99%), hsl(220 40% 97%));
+}
+
+html.light.vip-active .vip-backdrop-scrim {
+  background: linear-gradient(180deg, hsl(250 50% 99% / 0.84), hsl(220 40% 97% / 0.92));
+}
+
+html.vip-active ::selection {
+  background: hsl(268 70% 60% / 0.28);
+  color: hsl(var(--foreground));
+}
+
+/* ---------- Nút Sáng/Tối nổi ở đáy màn hình (máy tính) ---------- */
+.vip-desktop-theme-toggle {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .vip-desktop-theme-toggle {
+    position: fixed;
+    right: 24px;
+    bottom: 22px;
+    z-index: 96;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 15px 0 12px;
+    border-radius: 999px;
+    border: 1px solid hsl(268 56% 66% / 0.45);
+    background: var(--vip-cta);
+    color: var(--vip-cta-ink);
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 16px 34px -20px hsl(0 0% 0% / 0.7);
+    transition: transform 0.2s var(--vip-ease), filter 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .vip-desktop-theme-toggle svg {
+    width: 17px;
+    height: 17px;
+    flex: none;
+  }
+  .vip-desktop-theme-toggle:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.05);
+  }
+  .vip-desktop-theme-toggle:active {
+    transform: scale(0.97);
+  }
+  .vip-desktop-theme-toggle:focus-visible {
+    outline: 2px solid hsl(198 80% 56%);
+    outline-offset: 3px;
+  }
+  html.light.vip-active .vip-desktop-theme-toggle {
+    color: #fff;
+    border-color: hsl(266 54% 68% / 0.55);
+  }
+}
+
+/* ---------- Header, điều hướng, chân trang ---------- */
+html.vip-active .vip-header-wrap {
+  background: hsl(244 38% 7% / 0.97);
+  border-bottom-color: hsl(268 50% 62% / 0.22);
+}
+
+html.light.vip-active .vip-header-wrap {
+  background: hsl(240 45% 99% / 0.97);
+  border-bottom-color: hsl(266 40% 72% / 0.32);
+  box-shadow: 0 16px 38px -32px hsl(256 30% 40% / 0.28);
+}
+
+html.vip-active .vip-brand-name,
+html.light.vip-active .vip-brand-name {
+  background: linear-gradient(110deg, hsl(46 90% 72%), hsl(268 76% 72%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.light.vip-active .vip-brand-name {
+  background: linear-gradient(110deg, hsl(266 68% 46%), hsl(210 72% 42%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.vip-active .vip-nav {
+  border-color: hsl(268 40% 60% / 0.18);
+  background: hsl(244 34% 10% / 0.72);
+}
+
+html.vip-active .vip-nav-link:hover {
+  color: hsl(198 86% 78%);
+  background: hsl(268 56% 56% / 0.12);
+}
+
+html.vip-active .vip-nav-link.is-active,
+html.light.vip-active .vip-nav-link.is-active {
+  color: var(--vip-cta-ink);
+  background: var(--vip-cta);
+}
+
+html.light.vip-active .vip-nav-link.is-active {
+  color: #fff;
+}
+
+html.light.vip-active .vip-nav {
+  background: hsl(260 40% 96% / 0.85);
+  border-color: hsl(266 34% 68% / 0.26);
+}
+
+html.vip-active .vip-wallet,
+html.vip-active .vip-account-trigger {
+  border-color: hsl(268 44% 64% / 0.22);
+}
+
+html.vip-active .vip-wallet-item.is-points,
+html.vip-active .vip-account-tier {
+  color: hsl(198 86% 76%);
+}
+
+html.light.vip-active .vip-wallet-item.is-points,
+html.light.vip-active .vip-account-tier {
+  color: hsl(266 62% 44%);
+}
+
+html.vip-active .vip-avatar,
+html.light.vip-active .vip-avatar {
+  background: var(--vip-cta);
+  color: var(--vip-cta-ink);
+}
+
+html.light.vip-active .vip-avatar {
+  color: #fff;
+}
+
+html.vip-active .vip-menu-btn,
+html.vip-active .vip-theme-btn {
+  border-color: hsl(268 46% 64% / 0.26);
+  background: hsl(246 34% 11% / 0.88);
+  color: var(--vip-ink-soft);
+}
+
+html.vip-active .vip-footer {
+  border-top-color: hsl(268 46% 60% / 0.2);
+  background: linear-gradient(180deg, transparent, hsl(240 40% 5% / 0.82));
+}
+
+html.light.vip-active .vip-footer {
+  border-top-color: hsl(266 34% 72% / 0.3);
+  background: linear-gradient(180deg, transparent, hsl(240 40% 95% / 0.85));
+}
+
+html.vip-active .vip-footer-links a:hover {
+  color: hsl(198 86% 76%);
+  background: hsl(268 56% 56% / 0.1);
+}
+
+html.light.vip-active .vip-footer-links a:hover {
+  color: hsl(266 60% 42%);
+  background: hsl(266 62% 54% / 0.08);
+}
+
+/* ---------- Chữ nhấn, nhãn, nút ---------- */
+html.vip-active .vip-text-gold,
+html.vip-active .vip-section-h2 .vip-text-gold {
+  background: linear-gradient(105deg, hsl(46 90% 70%), hsl(268 78% 74%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.vip-active .vip-text-shimmer {
+  background: linear-gradient(100deg, hsl(46 90% 70%) 0%, hsl(268 78% 74%) 35%, hsl(198 80% 70%) 65%, hsl(46 90% 70%) 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.light.vip-active .vip-text-gold,
+html.light.vip-active .vip-section-h2 .vip-text-gold {
+  background: linear-gradient(105deg, hsl(266 68% 46%), hsl(210 72% 44%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.light.vip-active .vip-text-shimmer {
+  background: linear-gradient(100deg, hsl(266 68% 46%) 0%, hsl(210 72% 44%) 45%, hsl(198 74% 38%) 75%, hsl(266 68% 46%) 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.vip-active .vip-eyebrow {
+  border-color: hsl(268 50% 66% / 0.34);
+  background: hsl(268 56% 56% / 0.12);
+  color: hsl(198 86% 78%);
+}
+
+html.vip-active .vip-eyebrow svg {
+  color: var(--vip-gold);
+}
+
+html.light.vip-active .vip-eyebrow {
+  border-color: hsl(266 44% 64% / 0.34);
+  background: hsl(266 62% 54% / 0.08);
+  color: hsl(266 56% 38%);
+}
+
+html.light.vip-active .vip-eyebrow svg {
+  color: hsl(266 62% 46%);
+}
+
+html.vip-active .vip-btn-gold,
+html.vip-active button.bg-gradient-primary.vip-btn,
+html.vip-active a.bg-gradient-primary.vip-btn {
+  background: var(--vip-cta);
+  background-size: 180% 100%;
+  color: var(--vip-cta-ink);
+  border-color: hsl(268 60% 72% / 0.5);
+}
+
+html.vip-active .bg-gradient-primary,
+html.vip-active button.bg-primary,
+html.vip-active a.bg-primary {
+  background: var(--vip-cta);
+  color: var(--vip-cta-ink);
+}
+
+html.vip-active .vip-btn-outline {
+  color: hsl(198 86% 78%);
+  background: hsl(268 56% 56% / 0.08);
+  border-color: hsl(268 48% 64% / 0.4);
+}
+
+html.light.vip-active .vip-btn-outline {
+  color: hsl(266 58% 40%);
+  background: hsl(266 62% 54% / 0.07);
+  border-color: hsl(266 44% 62% / 0.4);
+}
+
+html.vip-active .vip-badge,
+html.light.vip-active .vip-badge {
+  border-color: hsl(46 80% 76% / 0.55);
+  background: var(--vip-cta);
+  color: var(--vip-cta-ink);
+}
+
+html.light.vip-active .vip-badge {
+  color: #fff;
+}
+
+html.vip-active .vip-chip,
+html.light.vip-active .vip-chip {
+  color: hsl(198 86% 78%);
+  background: hsl(268 56% 56% / 0.14);
+  border-color: hsl(268 48% 66% / 0.38);
+}
+
+html.light.vip-active .vip-chip {
+  color: hsl(266 58% 40%);
+  background: hsl(266 62% 54% / 0.08);
+  border-color: hsl(266 44% 62% / 0.36);
+}
+
+html.vip-active .vip-switch[aria-checked="true"] {
+  background: linear-gradient(135deg, hsl(268 72% 66%), hsl(198 72% 56%));
+  border-color: hsl(268 64% 70% / 0.65);
+}
+
+html.light.vip-active .vip-switch[aria-checked="true"] {
+  background: linear-gradient(135deg, hsl(266 68% 52%), hsl(198 72% 42%));
+  border-color: hsl(266 50% 62% / 0.65);
+}
+
+/* ---------- Panel, thẻ, biểu mẫu: nền trung tính + viền màu nhẹ ---------- */
+html.vip-active .vip-panel {
+  --vc: hsl(268 60% 66%);
+  background:
+    radial-gradient(420px 220px at 100% 0%, color-mix(in srgb, var(--vc) 12%, transparent), transparent 66%),
+    linear-gradient(160deg, hsl(244 32% 11% / 0.97), hsl(234 36% 7% / 0.98)) !important;
+  border-color: color-mix(in srgb, var(--vc) 26%, transparent) !important;
+}
+
+html.vip-active .vip-panel-violet { --vc: hsl(270 68% 70%); }
+html.vip-active .vip-panel-gold { --vc: hsl(44 78% 64%); }
+html.vip-active .vip-panel-danger { --vc: hsl(350 70% 64%); }
+
+html.light.vip-active .vip-panel {
+  --vc: hsl(266 56% 54%);
+  background:
+    radial-gradient(420px 220px at 100% 0%, color-mix(in srgb, var(--vc) 7%, transparent), transparent 66%),
+    linear-gradient(160deg, hsl(0 0% 100%), color-mix(in srgb, var(--vc) 3%, hsl(0 0% 100%))) !important;
+  border-color: color-mix(in srgb, var(--vc) 20%, hsl(240 18% 84%)) !important;
+  box-shadow: 0 16px 36px -32px hsl(256 28% 34% / 0.22) !important;
+}
+
+html.light.vip-active .vip-panel-violet { --vc: hsl(266 58% 52%); }
+html.light.vip-active .vip-panel-gold { --vc: hsl(34 72% 44%); }
+html.light.vip-active .vip-panel-danger { --vc: hsl(350 62% 50%); }
+
+html.vip-active .vip-panel-icon,
+html.vip-active .vip-empty-icon {
+  color: color-mix(in srgb, var(--vc, hsl(268 60% 66%)) 62%, white);
+  border-color: color-mix(in srgb, var(--vc, hsl(268 60% 66%)) 34%, transparent);
+  background: color-mix(in srgb, var(--vc, hsl(268 60% 66%)) 14%, transparent);
+}
+
+html.light.vip-active .vip-panel-icon,
+html.light.vip-active .vip-empty-icon {
+  color: var(--vc, hsl(266 56% 52%));
+  border-color: color-mix(in srgb, var(--vc, hsl(266 56% 52%)) 28%, transparent);
+  background: color-mix(in srgb, var(--vc, hsl(266 56% 52%)) 8%, #fff);
+}
+
+html.vip-active .vip-page-header-icon {
+  color: hsl(250 46% 8%);
+  background: var(--vip-cta);
+}
+
+html.light.vip-active .vip-page-header-icon {
+  color: #fff;
+  background: var(--vip-cta);
+}
+
+/* Hero, thẻ thao tác nhanh, ưu đãi */
+html.vip-active .vip-hero::before {
+  background:
+    radial-gradient(760px 420px at 12% -10%, hsl(268 60% 36% / 0.28), transparent 64%),
+    radial-gradient(620px 360px at 90% 6%, hsl(194 64% 36% / 0.16), transparent 62%),
+    linear-gradient(180deg, hsl(244 40% 8% / 0.45), transparent 78%);
+}
+
+html.light.vip-active .vip-hero::before {
+  background:
+    radial-gradient(760px 420px at 12% -10%, hsl(268 80% 86% / 0.4), transparent 64%),
+    radial-gradient(620px 360px at 90% 6%, hsl(196 82% 80% / 0.34), transparent 62%),
+    linear-gradient(180deg, hsl(250 50% 99% / 0.55), transparent 78%);
+}
+
+html.vip-active .vip-quick-tile,
+html.vip-active .vip-offer-card,
+html.vip-active .vip-game-card,
+html.vip-active .vip-minigame-card,
+html.vip-active .vip-package-card,
+html.vip-active .vip-order-card {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--tone, hsl(268 60% 66%)) 12%, transparent), transparent 42%),
+    linear-gradient(160deg, hsl(244 32% 11% / 0.96), hsl(234 36% 7% / 0.98)) !important;
+  border-color: color-mix(in srgb, var(--tone, hsl(268 60% 66%)) 24%, transparent) !important;
+}
+
+html.light.vip-active .vip-quick-tile,
+html.light.vip-active .vip-offer-card,
+html.light.vip-active .vip-game-card,
+html.light.vip-active .vip-minigame-card,
+html.light.vip-active .vip-package-card,
+html.light.vip-active .vip-order-card {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--tone, hsl(266 56% 54%)) 8%, transparent), transparent 46%),
+    linear-gradient(165deg, hsl(0 0% 100%), color-mix(in srgb, var(--tone, hsl(266 56% 54%)) 3%, hsl(0 0% 100%))) !important;
+  border-color: color-mix(in srgb, var(--tone, hsl(266 56% 54%)) 20%, hsl(240 18% 84%)) !important;
+  box-shadow: 0 14px 30px -30px hsl(256 28% 34% / 0.2) !important;
+}
+
+html.light.vip-active .vip-quick-tile:hover,
+html.light.vip-active .vip-offer-card:hover,
+html.light.vip-active .vip-benefit:hover,
+html.light.vip-active .vip-timeline-row:hover,
+html.light.vip-active .vip-order-card:hover,
+html.light.vip-active .vip-game-card:hover,
+html.light.vip-active .vip-minigame-card:hover {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--tone, hsl(266 56% 54%)) 12%, transparent), transparent 50%),
+    linear-gradient(165deg, hsl(0 0% 100%), color-mix(in srgb, var(--tone, hsl(266 56% 54%)) 5%, hsl(0 0% 100%))) !important;
+  border-color: color-mix(in srgb, var(--tone, hsl(266 56% 54%)) 34%, transparent) !important;
+}
+
+/* Quyền lợi: 3 màu nhấn nhẹ thay vì mỗi ô một màu rực */
+html.vip-active .vip-benefits-grid .vip-benefit:nth-child(3n+1) { --vc: hsl(44 78% 64%); }
+html.vip-active .vip-benefits-grid .vip-benefit:nth-child(3n+2) { --vc: hsl(268 64% 70%); }
+html.vip-active .vip-benefits-grid .vip-benefit:nth-child(3n+3) { --vc: hsl(198 68% 62%); }
+
+html.light.vip-active .vip-benefits-grid .vip-benefit:nth-child(3n+1) { --vc: hsl(34 72% 42%); }
+html.light.vip-active .vip-benefits-grid .vip-benefit:nth-child(3n+2) { --vc: hsl(266 58% 50%); }
+html.light.vip-active .vip-benefits-grid .vip-benefit:nth-child(3n+3) { --vc: hsl(198 66% 38%); }
+
+html.vip-active .vip-benefit {
+  border-color: color-mix(in srgb, var(--vc, hsl(268 64% 70%)) 20%, transparent) !important;
+  background: color-mix(in srgb, var(--vc, hsl(268 64% 70%)) 5%, hsl(238 34% 8%)) !important;
+}
+
+html.light.vip-active .vip-benefit {
+  border-color: color-mix(in srgb, var(--vc, hsl(266 58% 50%)) 18%, transparent) !important;
+  background: color-mix(in srgb, var(--vc, hsl(266 58% 50%)) 4%, #fff) !important;
+}
+
+html.vip-active .vip-benefit-icon {
+  color: color-mix(in srgb, var(--vc, hsl(268 64% 70%)) 64%, white);
+  border-color: color-mix(in srgb, var(--vc, hsl(268 64% 70%)) 34%, transparent);
+  background: color-mix(in srgb, var(--vc, hsl(268 64% 70%)) 12%, transparent);
+}
+
+html.light.vip-active .vip-benefit-icon {
+  color: var(--vc, hsl(266 58% 50%));
+  border-color: color-mix(in srgb, var(--vc, hsl(266 58% 50%)) 26%, transparent);
+  background: color-mix(in srgb, var(--vc, hsl(266 58% 50%)) 8%, #fff);
+}
+
+/* Thẻ chỉ số */
+html.vip-active .vip-stat {
+  --vc: hsl(44 78% 64%);
+  background: color-mix(in srgb, var(--vc) 8%, hsl(238 34% 8%)) !important;
+  border-color: color-mix(in srgb, var(--vc) 24%, transparent) !important;
+}
+html.vip-active .vip-stat-violet { --vc: hsl(268 64% 70%); }
+html.vip-active .vip-stat-emerald { --vc: hsl(156 58% 58%); }
+html.vip-active .vip-stat-rose { --vc: hsl(332 64% 68%); }
+html.light.vip-active .vip-stat {
+  --vc: hsl(34 72% 42%);
+  background: color-mix(in srgb, var(--vc) 5%, #fff) !important;
+  border-color: color-mix(in srgb, var(--vc) 20%, hsl(240 18% 84%)) !important;
+  box-shadow: 0 14px 30px -30px hsl(256 28% 34% / 0.2) !important;
+}
+html.light.vip-active .vip-stat-violet { --vc: hsl(266 58% 50%); }
+html.light.vip-active .vip-stat-emerald { --vc: hsl(156 58% 32%); }
+html.light.vip-active .vip-stat-rose { --vc: hsl(332 60% 46%); }
+
+/* Thẻ thành viên VIP: nền tối/trắng dịu, 2 vệt tím-xanh */
+html.vip-active .vip-membership {
+  background:
+    radial-gradient(520px 260px at 108% -8%, hsl(268 68% 56% / 0.34), transparent 62%),
+    radial-gradient(420px 240px at -8% 108%, hsl(196 64% 46% / 0.18), transparent 64%),
+    linear-gradient(150deg, hsl(246 38% 14%) 0%, hsl(236 38% 8%) 52%, hsl(228 40% 5%) 100%) !important;
+  border-color: hsl(268 56% 66% / 0.38) !important;
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.12), 0 26px 54px -32px hsl(0 0% 0% / 0.95) !important;
+}
+
+html.light.vip-active .vip-membership {
+  background:
+    radial-gradient(520px 260px at 108% -8%, hsl(268 78% 86% / 0.45), transparent 62%),
+    radial-gradient(420px 240px at -8% 108%, hsl(196 80% 82% / 0.4), transparent 64%),
+    linear-gradient(150deg, hsl(0 0% 100%) 0%, hsl(250 50% 98%) 50%, hsl(210 46% 97%) 100%) !important;
+  border-color: hsl(266 48% 66% / 0.4) !important;
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.9), 0 22px 46px -34px hsl(256 28% 36% / 0.26) !important;
+}
+
+html.vip-active .vip-membership-crest,
+html.light.vip-active .vip-membership-crest {
+  background: var(--vip-cta);
+  color: var(--vip-cta-ink);
+}
+
+html.light.vip-active .vip-membership-crest {
+  color: #fff;
+}
+
+html.vip-active .vip-membership-kicker,
+html.light.vip-active .vip-membership-kicker {
+  background: linear-gradient(100deg, hsl(46 86% 74%), hsl(268 74% 76%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.light.vip-active .vip-membership-kicker {
+  background: linear-gradient(100deg, hsl(266 64% 46%), hsl(210 70% 42%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.vip-active .vip-membership-until {
+  color: hsl(198 86% 76%);
+}
+
+html.light.vip-active .vip-membership-until {
+  color: hsl(266 58% 42%);
+}
+
+html.vip-active .vip-membership-meter span {
+  background: linear-gradient(90deg, hsl(198 72% 58%), hsl(268 72% 68%));
+}
+
+html.light.vip-active .vip-membership-meter span {
+  background: linear-gradient(90deg, hsl(198 72% 42%), hsl(266 68% 52%));
+}
+
+/* Trạng thái đang chọn */
+html.vip-active .vip-package-card.is-active,
+html.vip-active .vip-chip.is-active,
+html.vip-active .vip-network-tile.is-active,
+html.vip-active .vip-denom-tile.is-active,
+html.vip-active .vip-amount-chip.is-active {
+  background: hsl(268 54% 56% / 0.2) !important;
+  border-color: hsl(268 58% 68% / 0.5) !important;
+  color: hsl(var(--foreground));
+}
+
+html.light.vip-active .vip-package-card.is-active,
+html.light.vip-active .vip-chip.is-active,
+html.light.vip-active .vip-network-tile.is-active,
+html.light.vip-active .vip-denom-tile.is-active,
+html.light.vip-active .vip-amount-chip.is-active {
+  background: hsl(266 72% 60% / 0.09) !important;
+  border-color: hsl(266 52% 58% / 0.5) !important;
+  color: hsl(266 56% 28%) !important;
+}
+
+html.light.vip-active .vip-package-card.is-active svg,
+html.light.vip-active .vip-package-card.is-active .vip-package-price {
+  color: hsl(266 58% 40%);
+}
+
+html.vip-active [role="tab"][data-state="active"] {
+  background: var(--vip-cta);
+  color: var(--vip-cta-ink);
+}
+
+html.vip-active .vip-seg-btn.is-active {
+  background: hsl(268 54% 56% / 0.24);
+  border-color: hsl(268 58% 68% / 0.45);
+  color: hsl(198 86% 82%);
+}
+
+html.light.vip-active .vip-seg-btn.is-active {
+  background: hsl(266 72% 60% / 0.1);
+  border-color: hsl(266 50% 60% / 0.5);
+  color: hsl(266 56% 34%);
+}
+
+/* Hộp thoại, hồ sơ, thanh cuộn, focus */
+html.vip-active [role="dialog"] {
+  border-color: hsl(268 54% 66% / 0.28);
+  background: linear-gradient(160deg, hsl(246 34% 12%), hsl(232 38% 7%));
+}
+
+html.light.vip-active [role="dialog"] {
+  border-color: hsl(266 42% 68% / 0.34);
+  background: linear-gradient(160deg, hsl(0 0% 99%), hsl(250 46% 98%));
+}
+
+html.light.vip-active .vip-profile-hero,
+html.light.vip-active .vip-auth-showcase {
+  border-color: hsl(266 42% 68% / 0.34) !important;
+  background:
+    radial-gradient(460px 240px at 100% 0%, hsl(268 78% 88% / 0.36), transparent 66%),
+    radial-gradient(420px 260px at 0% 100%, hsl(196 80% 84% / 0.3), transparent 64%),
+    linear-gradient(155deg, hsl(0 0% 100%), hsl(250 46% 98%)) !important;
+}
+
+html.vip-active ::-webkit-scrollbar-thumb {
+  background: hsl(268 56% 60% / 0.55);
+  border-color: hsl(240 40% 6%);
+}
+
+html.vip-active ::-webkit-scrollbar-track {
+  background: hsl(240 40% 6%);
+}
+
+html.light.vip-active ::-webkit-scrollbar-thumb {
+  background: hsl(266 52% 56% / 0.5);
+  border-color: hsl(240 40% 98%);
+}
+
+html.light.vip-active ::-webkit-scrollbar-track {
+  background: hsl(240 40% 98%);
+}
+
+html.vip-active :focus-visible {
+  outline-color: hsl(198 80% 60%);
+}
+
+html.light.vip-active :focus-visible {
+  outline-color: hsl(266 62% 52%);
+}

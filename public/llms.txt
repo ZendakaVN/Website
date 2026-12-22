@@ -1,0 +1,23 @@
+# ZendakaVN
+
+> Shop ZendakaVN: nạp thẻ cào tự động, mua Robux chính hãng, đặt đơn cày game và mini game nhận Z-Point.
+
+## Thông tin chính
+- Website: https://zendakavn.dpdns.org/
+- Nạp thẻ Viettel, Vinaphone, Mobifone, Vietnamobile, Zing, Garena — duyệt tự động.
+- Mua Robux Roblox chính hãng, nhận trong vòng 24 giờ.
+- Cày game (boosting), gamepass Roblox, mini game (Sokoban, 2048, Memory Sequence, Block Puzzle).
+- Z-Point: điểm danh hằng ngày, mini game, bảng xếp hạng và gói VIP giao diện cao cấp.
+
+## Trang chính
+- [Trang chủ](https://zendakavn.dpdns.org/): nạp thẻ, Robux, cày game, mini game.
+- [Z-Point](https://zendakavn.dpdns.org/z-point): điểm danh và mini game.
+- [Giao dịch](https://zendakavn.dpdns.org/transactions): lịch sử giao dịch.
+- [Đơn Robux](https://zendakavn.dpdns.org/my-robux-orders): theo dõi đơn Robux.
+- [Đơn cày](https://zendakavn.dpdns.org/my-boosting-orders): theo dõi đơn cày game.
+- [Cài đặt](https://zendakavn.dpdns.org/settings): tài khoản, VIP, hình nền, bảo mật.
+- [Chính sách bảo mật](https://zendakavn.dpdns.org/account/PrivacyPolicy)
+- [Điều khoản dịch vụ](https://zendakavn.dpdns.org/account/TermsofService)
+
+## Liên hệ
+- Email: jendakavn@gmail.com

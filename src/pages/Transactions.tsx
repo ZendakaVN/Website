@@ -5,6 +5,8 @@ import { useAuth } from "@/context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { formatVND } from "@/data/discount";
+import { useVipTheme } from "@/context/VipThemeContext";
+import { VipEmptyState, VipLoading, VipPageHeader, VipPanel, VipStat, VipStatusPill } from "@/components/vip/ui";
 
 type Tab = "all" | "card" | "robux" | "game" | "other";
 
@@ -61,6 +63,7 @@ function formatTime(iso: string) {
 }
 
 export default function TransactionsPage() {
+  const { active: vip } = useVipTheme();
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [txs, setTxs] = useState<Tx[]>([]);
@@ -148,6 +151,144 @@ export default function TransactionsPage() {
     ];
     return list.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
   }, [shownCards, shownTxs]);
+
+  // ---------- Giao diện VIP: tổng quan danh mục + dòng thời gian giao dịch ----------
+  if (vip) {
+    return (
+      <AppShell>
+        <div className="vip-page vip-page-narrow">
+          <VipPageHeader
+            icon={Receipt}
+            eyebrow="Sổ giao dịch"
+            title={<>Lịch sử <span className="vip-text-gold">giao dịch</span></>}
+            description="Theo dõi thẻ nạp, đơn Robux, mini game và mọi biến động số dư của bạn."
+          />
+
+          <div className="vip-stats-grid">
+            <VipStat icon={Receipt} tone="gold" label="Tất cả" value={counts.all} />
+            <VipStat icon={CreditCard} tone="emerald" label="Nạp thẻ" value={counts.card} />
+            <VipStat icon={ShoppingBag} tone="violet" label="Mua Robux" value={counts.robux} />
+            <VipStat icon={Dices} tone="rose" label="Mini game" value={counts.game} />
+          </div>
+
+          <VipPanel icon={Receipt} title="Danh sách giao dịch" subtitle="Mới nhất ở trên cùng. Tự cập nhật mỗi 15 giây.">
+            <div className="vip-seg" role="group" aria-label="Lọc giao dịch">
+              {TABS.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setTab(t.key)}
+                  className={`vip-seg-btn ${tab === t.key ? "is-active" : ""}`}
+                  aria-pressed={tab === t.key}
+                >
+                  {t.label}
+                  <span className="vip-seg-count">({counts[t.key]})</span>
+                </button>
+              ))}
+            </div>
+
+            {!user ? (
+              <VipEmptyState
+                icon={Receipt}
+                title="Đăng nhập để xem lịch sử"
+                description="Bạn cần đăng nhập để xem giao dịch của tài khoản."
+              />
+            ) : isLoading ? (
+              <VipLoading label="Đang tải giao dịch..." rows={4} />
+            ) : rows.length === 0 ? (
+              <VipEmptyState
+                icon={Receipt}
+                title="Chưa có giao dịch nào"
+                description="Giao dịch nạp thẻ, mua Robux và mini game sẽ xuất hiện tại đây."
+              />
+            ) : (
+              <div className="vip-timeline vip-timeline-scroll is-tall">
+                {rows.map((r) => {
+                  if (r.kind === "card") {
+                    const c = r.card;
+                    const ok = c.status === "success" || c.status === "completed";
+                    const fail = c.status === "failed";
+                    return (
+                      <div key={`card-${c.id}`} className="vip-timeline-row">
+                        <span
+                          className={`vip-timeline-icon ${ok ? "is-in" : fail ? "is-out" : ""}`}
+                          aria-hidden="true"
+                        >
+                          {ok ? <CheckCircle2 /> : fail ? <XCircle /> : <Loader2 className="animate-spin" />}
+                        </span>
+                        <span className="vip-timeline-body">
+                          <span className="vip-timeline-title">
+                            <CreditCard className="w-3.5 h-3.5 text-warning" aria-hidden="true" />
+                            {c.network} · Mệnh giá {formatVND(c.denomination)}
+                            {ok ? (
+                              <VipStatusPill tone="success">Thành công</VipStatusPill>
+                            ) : fail ? (
+                              <VipStatusPill tone="danger">Thất bại</VipStatusPill>
+                            ) : (
+                              <VipStatusPill tone="warning">Chờ duyệt</VipStatusPill>
+                            )}
+                          </span>
+                          <span className="vip-timeline-desc block">
+                            {ok
+                              ? `Nhận được ${formatVND(c.credited_amount ?? 0)} · Chiết khấu ${c.discount_rate ?? 0}%`
+                              : fail
+                              ? "Thẻ không hợp lệ"
+                              : "Đang chờ duyệt"}
+                          </span>
+                          {fail && c.failure_reason && (
+                            <span className="vip-order-reason block mt-1">{c.failure_reason}</span>
+                          )}
+                          <span className="vip-timeline-meta block">Nạp lúc {formatTime(c.created_at)}</span>
+                        </span>
+                        <span className={`vip-timeline-amount ${ok ? "is-in" : fail ? "is-out" : "is-pending"}`}>
+                          {ok ? `+${formatVND(c.credited_amount ?? 0)}` : fail ? "0₫" : "Chờ cộng tiền"}
+                        </span>
+                      </div>
+                    );
+                  }
+
+                  const t = r.tx;
+                  const cat = categoryOf(t.type);
+                  const CatIcon = cat === "robux" ? ShoppingBag : cat === "game" ? Dices : Wallet;
+                  const positive = t.amount >= 0;
+                  const pending = t.status === "pending" || t.status === "processing";
+                  return (
+                    <div key={`tx-${t.id}`} className="vip-timeline-row">
+                      <span
+                        className={`vip-timeline-icon ${
+                          positive && !pending ? "is-in" : !positive ? "is-out" : ""
+                        }`}
+                        aria-hidden="true"
+                      >
+                        <CatIcon />
+                      </span>
+                      <span className="vip-timeline-body">
+                        <span className="vip-timeline-title">
+                          {LABELS[t.type] ?? t.type}
+                          {pending && <VipStatusPill tone="warning">Đang xử lý</VipStatusPill>}
+                          {t.status === "failed" && <VipStatusPill tone="danger">Thất bại</VipStatusPill>}
+                        </span>
+                        {t.description && <span className="vip-timeline-desc block">{t.description}</span>}
+                        <span className="vip-timeline-meta block">{formatTime(t.created_at)}</span>
+                      </span>
+                      <span
+                        className={`vip-timeline-amount ${
+                          pending ? "is-pending" : positive ? "is-in" : "is-out"
+                        }`}
+                      >
+                        {positive ? "+" : ""}
+                        {formatVND(t.amount)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </VipPanel>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell>

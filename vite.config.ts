@@ -8,9 +8,36 @@ import { componentTagger } from "lovable-tagger";
 function localBackgroundUploadPlugin(turnstileSecret?: string): Plugin {
   const verifiedUsers = new Set<string>();
 
-  return {
-    name: "local-background-upload",
-    configureServer(server) {
+  type MiddlewareHost = {
+    middlewares: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      use: (route: string, handler: (req: any, res: any, next?: () => void) => void) => unknown;
+    };
+  };
+
+  // Dùng chung cho cả dev server và preview server (bản build production).
+  const attachBackgroundApi = (server: MiddlewareHost) => {
+      // Tài nguyên có hash/ít đổi: cho trình duyệt cache lâu để lần sau tải nhanh hơn.
+      server.middlewares.use((req, res, next) => {
+        const url = String(req.url || "");
+        if (/^\/(assets\/|backgrounds\/|fonts\/|logo-|favicon-)/.test(url)) {
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        }
+        next?.();
+      });
+      // Tệp chuẩn cho tác nhân AI: llms.txt và ARD manifest.
+      server.middlewares.use("/llms.txt", (_req, res) => {
+        res.statusCode = 200;
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        res.setHeader("Cache-Control", "public, max-age=3600");
+        res.end(fs.readFileSync(path.resolve(import.meta.dirname, "public/llms.txt"), "utf-8"));
+      });
+      server.middlewares.use("/.well-known/ard.json", (_req, res) => {
+        res.statusCode = 200;
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.setHeader("Cache-Control", "public, max-age=3600");
+        res.end(fs.readFileSync(path.resolve(import.meta.dirname, "public/.well-known/ard.json"), "utf-8"));
+      });
       server.middlewares.use("/api/upload-background", (req, res) => {
         if (req.method !== "POST") {
           res.statusCode = 405;
@@ -128,6 +155,13 @@ function localBackgroundUploadPlugin(turnstileSecret?: string): Plugin {
             }
             const fileName = `${userId}-${Date.now()}.${ext}`;
             fs.writeFileSync(path.join(uploadDir, fileName), buffer);
+            // Bản build production phục vụ file từ dist/backgrounds: ghi thêm vào đó để ảnh mới có hiệu lực ngay.
+            const distDir = path.resolve(import.meta.dirname, "dist");
+            if (fs.existsSync(distDir)) {
+              const distUploadDir = path.join(distDir, "backgrounds");
+              fs.mkdirSync(distUploadDir, { recursive: true });
+              fs.writeFileSync(path.join(distUploadDir, fileName), buffer);
+            }
 
             res.statusCode = 200;
             res.setHeader("Content-Type", "application/json");
@@ -157,8 +191,10 @@ function localBackgroundUploadPlugin(turnstileSecret?: string): Plugin {
             if (userId && oldUrl.startsWith("/backgrounds/")) {
               const oldFileName = path.basename(oldUrl.split("?")[0]);
               if (oldFileName && oldFileName.startsWith(`${userId}-`)) {
-                const oldFilePath = path.resolve(import.meta.dirname, "public/backgrounds", oldFileName);
-                if (fs.existsSync(oldFilePath)) fs.unlinkSync(oldFilePath);
+                for (const dir of ["public/backgrounds", "dist/backgrounds"]) {
+                  const oldFilePath = path.resolve(import.meta.dirname, dir, oldFileName);
+                  if (fs.existsSync(oldFilePath)) fs.unlinkSync(oldFilePath);
+                }
               }
             }
             res.statusCode = 200;
@@ -171,6 +207,57 @@ function localBackgroundUploadPlugin(turnstileSecret?: string): Plugin {
           }
         });
       });
+  };
+
+  return {
+    name: "local-background-upload",
+    configureServer(server) {
+      attachBackgroundApi(server as unknown as MiddlewareHost);
+    },
+    configurePreviewServer(server) {
+      attachBackgroundApi(server as unknown as MiddlewareHost);
+    },
+  };
+}
+
+// Nhúng CSS toàn cục vào HTML của bản build.
+// CSS hiện là một tệp duy nhất và cần có ngay khi vẽ trang; gửi kèm HTML sẽ bỏ được
+// một vòng tải mạng chặn hiển thị (Lighthouse: render-blocking request), giúp FCP/LCP sớm hơn.
+// Chỉ áp dụng cho build production, không ảnh hưởng dev server.
+function inlineCssPlugin(): Plugin {
+  let outDir = "dist";
+
+  return {
+    name: "zendaka-inline-css",
+    apply: "build",
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    closeBundle() {
+      const htmlPath = path.resolve(outDir, "index.html");
+      if (!fs.existsSync(htmlPath)) return;
+
+      let html = fs.readFileSync(htmlPath, "utf-8");
+      let inlineCss = "";
+
+      html = html.replace(/<link\b[^>]*rel="stylesheet"[^>]*>/g, (tag) => {
+        const href = tag.match(/href="([^"]+\.css)"/)?.[1];
+        if (!href || /^(https?:)?\/\//.test(href)) return tag;
+
+        const cssPath = path.resolve(outDir, href.replace(/^\//, ""));
+        if (!fs.existsSync(cssPath)) return tag;
+
+        // Đóng thẻ </style> trong nội dung CSS (nếu có) để không cắt sớm khối style.
+        inlineCss += fs.readFileSync(cssPath, "utf-8").replace(/<\/style/gi, "<\\/style") + "\n";
+        fs.unlinkSync(cssPath);
+        return "";
+      });
+
+      if (inlineCss) {
+        // Đặt CSS ngay trong <head> để trình duyệt có style trước khi vẽ nội dung.
+        html = html.replace("</head>", () => `  <style>${inlineCss}</style>\n  </head>`);
+      }
+      fs.writeFileSync(htmlPath, html);
     },
   };
 }
@@ -194,7 +281,17 @@ export default defineConfig(({ mode }) => {
         "all"
       ],
     },
-    plugins: [react(), tailwindcss(), localBackgroundUploadPlugin(env.TURNSTILE_SECRET_KEY), mode === "development" && componentTagger()].filter(Boolean),
+    // Chạy `npm run build` rồi `npm run preview` để phục vụ bản production nhẹ và nhanh hơn dev server.
+    preview: {
+      host: "0.0.0.0",
+      port: 8080,
+      allowedHosts: [
+        "www.zendakavn.dpdns.org",
+        "zendakavn.dpdns.org",
+        "all"
+      ],
+    },
+    plugins: [react(), tailwindcss(), localBackgroundUploadPlugin(env.TURNSTILE_SECRET_KEY), mode === "development" && componentTagger(), inlineCssPlugin()].filter(Boolean),
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),

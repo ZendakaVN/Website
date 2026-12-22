@@ -15,10 +15,30 @@
 
     <link rel="preconnect" href="https://psqqratdhxijxpdozltf.supabase.co" />
     <link rel="dns-prefetch" href="https://psqqratdhxijxpdozltf.supabase.co" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="icon" type="image/webp" href="/z7689958741673_a9738d01cb4bd4c1bdf94ca1d04e5467.webp" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/webp" href="/favicon-64.webp" />
+    <!-- Font tự host (woff2 trên cùng origin) để không phải chờ Google Fonts.
+         Preload font tiêu đề Space Grotesk; Inter tải sau và font-display: optional
+         bảo đảm không đổi font gây nhảy bố cục (CLS) trên lần tải đầu. -->
+    <link rel="preload" href="/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/space-grotesk-vietnamese.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Đặt theme đúng hệ điều hành ngay từ đầu, tránh nháy màu khi tải.
+      try {
+        var saved = localStorage.getItem('theme');
+        var dark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.add(dark ? 'dark' : 'light');
+
+        // Tải trước ảnh nền mặc định (cùng origin, đã nén WebP) để không chặn LCP.
+        var preload = document.createElement('link');
+        preload.rel = 'preload';
+        preload.as = 'image';
+        preload.href = dark ? '/backgrounds/dark-default.webp' : '/backgrounds/light-default.webp';
+        preload.setAttribute('fetchpriority', 'high');
+        document.head.appendChild(preload);
+      } catch (e) {
+        document.documentElement.classList.add('light');
+      }
+    </script>
   </head>
 
   <body>

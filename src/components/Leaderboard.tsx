@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { useQuery, useQueryClient } from "@tanstack/react-query"; // Đề xuất dùng React Query
 import { formatVND } from "@/data/discount";
 import { Trophy, Crown, Medal, Calendar } from "lucide-react";
+import { useVipTheme } from "@/context/VipThemeContext";
+import { VipEmptyState, VipPanel } from "@/components/vip/ui";
 
 interface Row {
   id: string;
@@ -55,6 +57,7 @@ const THEMES = {
 
 export function Leaderboard() {
   const queryClient = useQueryClient();
+  const { active: vip } = useVipTheme();
   const currentMonth = new Date().getMonth() + 1;
 
   // Thay vì useEffect + useState, dùng useQuery code sẽ ngắn và nhanh hơn
@@ -135,14 +138,14 @@ export function Leaderboard() {
         ) : (
           <div className="flex flex-col">
             {/* Biểu đồ cột Podium cho Top 3 */}
-            <div className="flex items-end justify-center gap-1.5 sm:gap-2 mb-8 h-28 sm:h-36 pt-10 sm:pt-12 px-1">
+            <div className="flex items-end justify-center gap-1.5 sm:gap-2 mb-8 h-28 sm:h-36 pt-14 sm:pt-16 px-1">
               {/* Hạng 2 */}
               {top3[1] && (
                 <div className="flex-1 flex flex-col items-center min-w-0 h-full justify-end">
                   <div className="text-[8px] sm:text-[10px] font-bold text-slate-300 mb-1 truncate w-full text-center">{formatVND(top3[1].total_deposited)}</div>
                   <div className={`w-full rounded-t-lg border-t border-x relative transition-[height] duration-500 ease-out flex flex-col items-center justify-start pt-2 ${RANK_STYLES[1].bar}`} style={{ height: '42%' }}>
                     <span className="absolute top-1.5 text-[8px] font-black text-slate-900/70">#2</span>
-                    <div className="absolute -top-10 sm:-top-11 left-1/2 -translate-x-1/2 flex flex-col items-center gap-0.5">
+                    <div className="absolute -top-14 sm:-top-[4.5rem] left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
                       <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 ${RANK_STYLES[1].ring} bg-secondary overflow-hidden shadow-[0_0_10px_rgba(203,213,225,0.4)]`}>
                         {top3[1].background_url ? (
                           <img src={top3[1].background_url} alt="Top 2 Avatar" width="32" height="32" className="w-full h-full object-cover" loading="lazy" />
@@ -165,7 +168,7 @@ export function Leaderboard() {
                   <div className="text-[9px] sm:text-[11px] font-bold text-amber-300 mb-1 truncate w-full text-center drop-shadow-[0_0_6px_rgba(251,191,36,0.6)]">{formatVND(top3[0].total_deposited)}</div>
                   <div className={`w-full rounded-t-xl border-x border-t relative shadow-[0_0_24px_rgba(251,191,36,0.35)] transition-[height] duration-500 ease-out flex flex-col items-center justify-start pt-2 ${RANK_STYLES[0].bar}`} style={{ height: '82%' }}>
                     <span className="absolute top-2 text-[9px] font-black text-amber-900/70">#1</span>
-                    <div className="absolute -top-11 sm:-top-12 left-1/2 -translate-x-1/2 flex flex-col items-center gap-0.5">
+                                        <div className="absolute -top-14 sm:-top-[4.5rem] left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
                       <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full border-2 ${RANK_STYLES[0].ring} bg-secondary overflow-hidden shadow-glow ring-2 ring-amber-400/30`}>
                         {top3[0].background_url ? (
                           <img src={top3[0].background_url} alt="Top 1 Avatar" width="40" height="40" className="w-full h-full object-cover" loading="lazy" />
@@ -188,7 +191,7 @@ export function Leaderboard() {
                   <div className="text-[8px] sm:text-[10px] font-bold text-orange-300 mb-1 truncate w-full text-center">{formatVND(top3[2].total_deposited)}</div>
                   <div className={`w-full rounded-t-lg border-t border-x relative transition-[height] duration-500 ease-out flex flex-col items-center justify-start pt-2 ${RANK_STYLES[2].bar}`} style={{ height: '20%' }}>
                     <span className="absolute top-1 text-[8px] font-black text-orange-950/70">#3</span>
-                    <div className="absolute -top-10 sm:-top-11 left-1/2 -translate-x-1/2 flex flex-col items-center gap-0.5">
+                                        <div className="absolute -top-14 sm:-top-[4.5rem] left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
                       <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 ${RANK_STYLES[2].ring} bg-secondary overflow-hidden shadow-[0_0_10px_rgba(251,146,60,0.4)]`}>
                         {top3[2].background_url ? (
                           <img src={top3[2].background_url} alt="Top 3 Avatar" width="32" height="32" className="w-full h-full object-cover" loading="lazy" />
@@ -239,6 +242,83 @@ export function Leaderboard() {
       </div>
     );
   };
+
+  // ---------- Giao diện VIP: hai bảng xếp hạng dạng danh sách huy chương ----------
+  if (vip) {
+    const Board = ({
+      title,
+      icon,
+      items,
+    }: {
+      title: string;
+      icon: typeof Trophy;
+      items: Row[];
+    }) => (
+      <VipPanel icon={icon} title={title} subtitle="Cập nhật realtime khi có giao dịch mới.">
+        {items.length === 0 ? (
+          <VipEmptyState
+            icon={Trophy}
+            title="Chưa có dữ liệu xếp hạng"
+            description="Bảng xếp hạng sẽ hiển thị ngay khi có giao dịch đầu tiên."
+          />
+        ) : (
+          <>
+            {/* Top 3 xếp thành 3 cột theo thứ hạng 1, 2, 3 từ trái sang phải */}
+            <div className="vip-rank-cols">
+              {items.slice(0, 3).map((r, i) => (
+                <div key={r.id} className={`vip-rank-col is-${i + 1}`}>
+                  <span className="vip-rank-col-place">
+                    {i === 0 ? (
+                      <Crown className="w-3.5 h-3.5" aria-hidden="true" />
+                    ) : (
+                      <Medal className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                    #{i + 1}
+                  </span>
+                  <span className="vip-rank-col-avatar">
+                    {r.background_url ? (
+                      <img src={r.background_url} alt="" width="46" height="46" loading="lazy" />
+                    ) : (
+                      (r.display_name || "?").charAt(0).toUpperCase()
+                    )}
+                  </span>
+                  <span className="vip-rank-col-name" title={r.display_name}>
+                    {r.display_name}
+                  </span>
+                  <span className="vip-rank-col-points">{formatVND(r.total_deposited)}</span>
+                </div>
+              ))}
+            </div>
+            {items.length > 3 && (
+              <div className="vip-rank-list">
+                {items.slice(3).map((r, i) => (
+                  <div key={r.id} className="vip-rank-row">
+                    <span className="vip-rank-index">{i + 4}</span>
+                    <span className="vip-rank-avatar">
+                      {r.background_url ? (
+                        <img src={r.background_url} alt="" width="34" height="34" loading="lazy" />
+                      ) : (
+                        (r.display_name || "?").charAt(0).toUpperCase()
+                      )}
+                    </span>
+                    <span className="vip-rank-name">{r.display_name}</span>
+                    <span className="vip-rank-points">{formatVND(r.total_deposited)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </VipPanel>
+    );
+
+    return (
+      <div className="xl:col-span-2 flex flex-col gap-4 h-full">
+        <Board title="Top nạp server" icon={Trophy} items={allTime} />
+        <Board title={`Top nạp tháng ${currentMonth}`} icon={Calendar} items={monthly} />
+      </div>
+    );
+  }
 
   return (
     <div className="glass-card p-5 sm:p-6 xl:col-span-2 flex flex-col h-full max-h-[450px] overflow-hidden">

@@ -1,0 +1,366 @@
+/* ==========================================================================
+   ZENDAKAVN — VIP MOTION, MODAL TRANSITIONS & GIẢM TẢI MOBILE
+   ========================================================================== */
+
+/* Chuyển trang do .vip-route đảm nhiệm, tắt animation cũ trên main */
+html.vip-active main,
+html.vip-active .vip-route {
+  animation: none !important;
+}
+
+/* Nút bấm micro-interaction cho các nút có sẵn trong trang */
+html.vip-active button,
+html.vip-active a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Modal transition (Radix Dialog) */
+html.vip-active [role="dialog"][data-state="open"] {
+  animation: vip-modal-in 0.24s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+html.vip-active [data-state="open"].fixed.inset-0,
+html.vip-active div.fixed.inset-0[data-state="open"] {
+  animation: vip-fade-in 0.2s ease both;
+}
+
+html.vip-active [role="dialog"][data-state="closed"] {
+  animation: vip-modal-out 0.16s ease both;
+}
+
+@keyframes vip-modal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vip-modal-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.98);
+  }
+}
+
+/* Dropdown / popover mở nhẹ nhàng */
+html.vip-active [role="menu"][data-state="open"],
+html.vip-active .bg-popover[data-state="open"] {
+  animation: vip-modal-in 0.18s ease-out both;
+  transform-origin: top right;
+}
+
+/* Thẻ không chạy animation vào trang: chỉ chuyển trang (.vip-route) được animate
+   để giữ cuộn trang mượt trên mọi thiết bị. */
+
+@keyframes vip-rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Nút chính trong trang (không phải .vip-btn) cũng có phản hồi khi nhấn */
+html.vip-active button.bg-primary:not(.vip-btn),
+html.vip-active .bg-gradient-primary:not(.vip-btn) {
+  transition: transform 0.18s cubic-bezier(0.2, 0.75, 0.25, 1), filter 0.2s ease, box-shadow 0.2s ease;
+}
+
+html.vip-active button.bg-primary:not(.vip-btn):active,
+html.vip-active .bg-gradient-primary:not(.vip-btn):active {
+  transform: scale(0.98);
+}
+
+/* Thanh tiến trình / vòng sáng chậm cho trang chủ */
+html.vip-active .ticker-track {
+  animation-duration: 55s;
+}
+
+/* ---------- Mobile & thiết bị cảm ứng: giảm tải chuyển động ---------- */
+@media (max-width: 767px), (pointer: coarse) {
+  .vip-hero-ring,
+  .vip-hero-spark,
+  .vip-membership-glow,
+  .vip-membership-sheen,
+  .vip-offer-card::before {
+    animation: none;
+  }
+
+  .vip-hero-ring-a,
+  .vip-hero-ring-b {
+    display: none;
+  }
+
+  .vip-hero-card .vip-membership {
+    animation: none;
+  }
+
+  .vip-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .vip-membership {
+    box-shadow: inset 0 1px 0 hsl(48 94% 86% / 0.16), 0 16px 34px -26px hsl(0 0% 0% / 0.95);
+  }
+
+  .vip-panel,
+  .vip-order-card,
+  .vip-game-card,
+  .vip-offer-card,
+  .vip-quick-tile,
+  .vip-minigame-card {
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .vip-panel,
+  .vip-game-card,
+  .vip-offer-card,
+  .vip-quick-tile,
+  .vip-order-card,
+  .vip-minigame-card,
+  .vip-package-card,
+  .vip-route {
+    animation-duration: 0.28s;
+  }
+
+  .vip-page {
+    padding: 16px 14px 10px;
+  }
+
+  .vip-block {
+    padding: 22px 14px;
+  }
+
+  html.vip-active section.vip-product {
+    padding: 20px 14px;
+  }
+
+  .vip-page-title {
+    font-size: clamp(1.55rem, 7vw, 2rem);
+  }
+
+  .vip-section-h2 {
+    font-size: clamp(1.35rem, 6vw, 1.8rem);
+  }
+
+  .vip-hero {
+    padding: 20px 14px 4px;
+  }
+
+  .vip-panel {
+    padding: 15px;
+    border-radius: 18px;
+  }
+
+  .vip-page-header {
+    margin-bottom: 18px;
+  }
+
+  /* Vùng chạm tối thiểu 44px cho các nút chính */
+  html.vip-active .vip-seg-btn,
+  html.vip-active .vip-amount-chip,
+  html.vip-active .vip-offer-cta,
+  html.vip-active .vip-network-tile {
+    min-height: 44px;
+  }
+
+  html.vip-active .vip-membership {
+    padding: 16px;
+  }
+
+  html.vip-active input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  html.vip-active select {
+    font-size: 16px; /* tránh iOS tự phóng to khi nhập liệu */
+  }
+
+  html.vip-active .app-shell-header,
+  html.vip-active .vip-header-wrap {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .vip-drawer-backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .vip-drawer {
+    width: min(92vw, 380px);
+  }
+
+  .vip-quick-tile {
+    min-height: 118px;
+  }
+
+  .vip-bank-info .vip-bank-row {
+    padding: 10px 12px;
+  }
+}
+
+/* ---------- Tôn trọng prefers-reduced-motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html.vip-active *,
+  html.vip-active *::before,
+  html.vip-active *::after {
+    scroll-behavior: auto !important;
+  }
+
+  .vip-route,
+  .vip-reveal,
+  .vip-badge-icon,
+  .vip-badge-shine,
+  .vip-hero-card .vip-membership,
+  .vip-membership-glow,
+  .vip-membership-sheen,
+  .vip-membership-meter span,
+  .vip-hero-ring,
+  .vip-hero-spark,
+  .vip-offer-card::before,
+  .vip-text-shimmer,
+  .vip-quick-tile,
+  .vip-panel,
+  .vip-game-card,
+  .vip-offer-card,
+  .vip-order-card,
+  .vip-minigame-card,
+  .vip-package-card,
+  html.vip-active [role="dialog"],
+  html.vip-active [role="menu"],
+  .vip-drawer,
+  .vip-drawer-backdrop,
+  .vip-skeleton,
+  .vip-spin {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .vip-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .vip-badge-shine,
+  .vip-membership-sheen {
+    display: none;
+  }
+}
+
+/* ---------- Hiệu năng cuộn trang dài ----------
+   Các khối sản phẩm nằm ngoài màn hình chưa cần vẽ cho tới khi cuộn tới gần.
+   contain-intrinsic-size giữ chiều cao ước lượng để thanh cuộn không nhảy. */
+html.vip-active section.vip-product {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1100px;
+}
+
+.vip-reveal,
+.vip-reveal.is-visible {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+/* ==========================================================================
+   CHẾ ĐỘ NHẸ CHO GIAO DIỆN VIP
+   Giảm mạnh chi phí vẽ lại khi cuộn: bỏ hiệu ứng trang trí lớn, bỏ bóng đổ
+   blur nhiều lớp và gradient chồng nhau trên các thẻ lặp lại. Vẫn giữ bố cục,
+   màu nhấn và trạng thái hover qua viền/nền.
+   ========================================================================== */
+.vip-backdrop-orb,
+.vip-hero-ring,
+.vip-hero-spark,
+.vip-membership-glow,
+.vip-membership-sheen,
+.vip-auth-showcase::after {
+  display: none !important;
+}
+
+html.vip-active .vip-backdrop {
+  background: linear-gradient(180deg, hsl(229 46% 5%), hsl(232 48% 3%));
+}
+
+.vip-hero::before {
+  background: linear-gradient(180deg, hsl(230 44% 8% / 0.45), transparent 78%);
+}
+
+html.vip-active main h1,
+html.vip-active main h2 {
+  text-shadow: none;
+}
+
+/* Thẻ, panel và ô chọn: nền đặc + không bóng đổ lớn */
+html.vip-active .vip-panel,
+html.vip-active .vip-stat,
+html.vip-active .vip-hero-stat,
+html.vip-active .vip-quick-tile,
+html.vip-active .vip-offer-card,
+html.vip-active .vip-game-card,
+html.vip-active .vip-minigame-card,
+html.vip-active .vip-package-card,
+html.vip-active .vip-package-offer,
+html.vip-active .vip-order-card,
+html.vip-active .vip-rank-row,
+html.vip-active .vip-network-tile,
+html.vip-active .vip-denom-tile,
+html.vip-active .vip-amount-chip,
+html.vip-active .vip-chip,
+html.vip-active .vip-seg,
+html.vip-active .glass-card {
+  background: hsl(230 36% 9% / 0.96) !important;
+  box-shadow: none !important;
+  transition: border-color 0.16s ease, background-color 0.16s ease !important;
+}
+
+html.vip-active .vip-network-tile.is-active,
+html.vip-active .vip-denom-tile.is-active,
+html.vip-active .vip-amount-chip.is-active,
+html.vip-active .vip-package-card.is-active,
+html.vip-active .vip-chip.is-active {
+  background: hsl(44 70% 56% / 0.18) !important;
+}
+
+html.vip-active .vip-btn,
+html.vip-active .vip-btn-gold,
+html.vip-active .vip-btn-violet,
+html.vip-active .vip-btn-ghost,
+html.vip-active .vip-offer-cta,
+html.vip-active .vip-seg-btn.is-active,
+html.vip-active button.bg-primary,
+html.vip-active .bg-gradient-primary,
+html.vip-active .vip-badge {
+  box-shadow: none !important;
+}
+
+/* Hover chỉ đổi viền/nền, không nâng khối và không bóng đổ */
+@media (hover: hover) {
+  html.vip-active .vip-panel:hover,
+  html.vip-active .vip-quick-tile:hover,
+  html.vip-active .vip-offer-card:hover,
+  html.vip-active .vip-game-card:hover,
+  html.vip-active .vip-minigame-card:hover,
+  html.vip-active .vip-package-card:hover,
+  html.vip-active .vip-order-card:hover,
+  html.vip-active .vip-membership:hover {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Khối thành viên VIP vẫn giữ điểm nhấn nhưng dùng nền đơn giản hơn */
+html.vip-active .vip-membership {
+  background: linear-gradient(150deg, hsl(230 40% 13%), hsl(230 44% 7%)) !important;
+  box-shadow: none !important;
+}

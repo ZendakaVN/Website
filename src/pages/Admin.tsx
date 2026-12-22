@@ -8,7 +8,7 @@ import { errorMessage } from "@/lib/error";
 import { AppShell } from "./AppShell";
 import { formatVND } from "@/data/discount";
 import { Shield, CheckCircle2, XCircle, Loader2, Eye, Bell, Gift, Users, DollarSign, Coins, Trophy, ChevronRight, Sparkles } from "lucide-react";
-import { formatZPoint } from "@/lib/zpoint";
+import { formatZPoint, AUTO_CHECKIN_PRICE } from "@/lib/zpoint";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { useVipTheme } from "@/context/VipThemeContext";
+import { VipBadge, VipPageHeader, VipStat } from "@/components/vip/ui";
 
 interface RobuxOrder {
   id: string;
@@ -56,6 +58,8 @@ interface ZPUser {
   z_point: number | null;
   auto_checkin_until: string | null;
   auto_checkin_renew: boolean | null;
+  vip_until?: string | null;
+  vip_renew?: boolean | null;
 }
 
 interface ZPTx {
@@ -70,10 +74,13 @@ interface ZPDetail {
   z_point: number;
   auto_checkin_until: string | null;
   auto_checkin_renew: boolean;
+  vip_until: string | null;
+  vip_renew: boolean;
   transactions: ZPTx[];
 }
 
 export default function AdminPage() {
+  const { active: vip } = useVipTheme();
   const { user, refreshProfile } = useAuth(); // Destructure refreshProfile
   const { isAdmin, loading: roleLoading } = useUserRole();
   const navigate = useNavigate();
@@ -105,7 +112,7 @@ export default function AdminPage() {
       supabase.from("robux_orders").select("*, profiles(display_name)").order("created_at", { ascending: false }).limit(100),
       supabase.from("boosting_orders").select("*, profiles(display_name)").order("created_at", { ascending: false }).limit(100),
       supabase.from("public_leaderboard").select("id, display_name, background_url").order("display_name", { ascending: true }).limit(200),
-      supabase.from("profiles").select("id, display_name, z_point, auto_checkin_until, auto_checkin_renew").order("display_name", { ascending: true }).limit(300),
+      supabase.from("profiles").select("id, display_name, z_point, auto_checkin_until, auto_checkin_renew, vip_until, vip_renew").order("display_name", { ascending: true }).limit(300),
     ]);
 
     type Sortable = { status: string; seen_by_admin?: boolean | null; created_at: string };
@@ -153,8 +160,8 @@ export default function AdminPage() {
     if (!zpSelected || cancelling) return;
     const raw = refundInput.trim();
     const refund = raw === "" ? 0 : Number(raw.replace(/[^0-9]/g, ""));
-    if (!Number.isFinite(refund) || refund < 0 || refund > 20000) {
-      toast.error("Tiền hoàn phải từ 0 đến 20.000₫.");
+    if (!Number.isFinite(refund) || refund < 0 || refund > AUTO_CHECKIN_PRICE) {
+      toast.error(`Tiền hoàn phải từ 0 đến ${formatVND(AUTO_CHECKIN_PRICE)}.`);
       return;
     }
     setCancelling(true);
@@ -442,14 +449,33 @@ export default function AdminPage() {
 
   return (
     <AppShell>
-      <div className="container mx-auto px-4 py-8 max-w-5xl">
-        <div className="flex items-center gap-2 mb-6">
-          <Shield className="w-6 h-6 text-warning" />
-          <h1 className="text-2xl font-display font-bold">Trang Admin</h1>
-        </div>
+      <div className={vip ? "vip-page vip-page-wide" : "container mx-auto px-4 py-8 max-w-5xl"}>
+        {vip ? (
+          <>
+            <VipPageHeader
+              icon={Shield}
+              eyebrow="Trung tâm quản trị"
+              title={<>Bảng điều khiển <span className="vip-text-gold">Admin</span></>}
+              description="Duyệt đơn cày, đơn Robux, giveaway và quản lý Z-Point. Mọi thao tác vẫn do quyền admin trên server kiểm soát."
+              actions={<VipBadge label="Admin Console" size="sm" />}
+            />
+            <div className="vip-stats-grid">
+              <VipStat icon={Bell} tone="rose" label="Đơn cày mới" value={newBoost} hint="Chưa xem hoặc chưa xử lý" />
+              <VipStat icon={Bell} tone="violet" label="Đơn Robux mới" value={newRobux} hint="Chưa xem hoặc chưa xử lý" />
+              <VipStat icon={Users} tone="emerald" label="Tổng đơn cày" value={boost.length} />
+              <VipStat icon={DollarSign} tone="gold" label="Tổng đơn Robux" value={robux.length} />
+            </div>
+          </>
+        ) : (
+          <div className="flex items-center gap-2 mb-6">
+            <Shield className="w-6 h-6 text-warning" />
+            <h1 className="text-2xl font-display font-bold">Trang Admin</h1>
+          </div>
+        )}
 
+        <div className={vip ? "vip-panel" : ""}>
         <Tabs defaultValue="boost" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 max-w-xl">
+          <TabsList className={vip ? "vip-admin-tablist max-w-2xl" : "grid w-full grid-cols-4 max-w-xl"}>
             <TabsTrigger value="boost" className="gap-2">
               Đơn cày {newBoost > 0 && <Badge className="bg-warning text-warning-foreground">{newBoost}</Badge>}
             </TabsTrigger>
@@ -614,7 +640,7 @@ export default function AdminPage() {
                     <p className="text-sm text-muted-foreground py-6 text-center">Chưa có user.</p>
                   ) : (
                     zpUsers.map((u) => {
-                      const active = u.auto_checkin_until ? new Date(u.auto_checkin_until).getTime() > Date.now() : false;
+                      const active = (u.auto_checkin_until ? new Date(u.auto_checkin_until).getTime() > Date.now() : false) || (u.vip_until ? new Date(u.vip_until).getTime() > Date.now() : false);
                       return (
                         <button
                           key={u.id}
@@ -628,8 +654,11 @@ export default function AdminPage() {
                           <span className="text-sm font-medium truncate text-left">{u.display_name ?? u.id.slice(0, 8)}</span>
                           <span className="flex items-center gap-2 shrink-0">
                             <span className="text-xs font-bold text-warning">{formatZPoint(u.z_point ?? 0)}</span>
-                            {active && (
-                              <Badge className="bg-success/15 text-success border border-success/40 text-[10px]">Gói</Badge>
+                            {u.vip_until && new Date(u.vip_until).getTime() > Date.now() && (
+                              <Badge className="bg-primary/15 text-primary border border-primary/30 text-[10px]">VIP</Badge>
+                            )}
+                            {u.auto_checkin_until && new Date(u.auto_checkin_until).getTime() > Date.now() && (
+                              <Badge className="bg-success/15 text-success border border-success/40 text-[10px]">Auto</Badge>
                             )}
                           </span>
                         </button>
@@ -671,6 +700,14 @@ export default function AdminPage() {
                           {zpDetail?.auto_checkin_renew ? "Đang bật" : "Đang tắt"}
                         </span>
                       </div>
+                      <div className="flex items-center justify-between gap-2 rounded-xl bg-secondary/30 px-3 py-2">
+                        <span className="text-muted-foreground">Gói VIP</span>
+                        <span className="font-bold">
+                          {zpDetail?.vip_until && new Date(zpDetail.vip_until).getTime() > Date.now()
+                            ? `Còn hạn đến ${new Date(zpDetail.vip_until).toLocaleDateString("vi-VN")}`
+                            : "Chưa đăng ký"}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-2 mb-2">
@@ -681,15 +718,15 @@ export default function AdminPage() {
                       <Input
                         type="number"
                         min={0}
-                        max={20000}
+                        max={AUTO_CHECKIN_PRICE}
                         value={refundInput}
                         onChange={(e) => setRefundInput(e.target.value)}
-                        placeholder="Hoàn tối đa 20.000đ"
+                        placeholder={`Hoàn tối đa ${formatVND(AUTO_CHECKIN_PRICE)}`}
                         className="h-9 max-w-[180px] bg-secondary/30"
                       />
                     </div>
                     <p className="text-[11px] text-muted-foreground mb-4">
-                      Hoàn tiền vào ví: 0 đến 20.000đ. Để trống là 0đ.
+                      Hoàn tiền vào ví: 0 đến {formatVND(AUTO_CHECKIN_PRICE)}. Để trống là 0đ.
                     </p>
 
                     <h4 className="font-display font-bold text-sm mb-2">Giao dịch Z-Point</h4>
@@ -721,6 +758,7 @@ export default function AdminPage() {
             {robux.length === 0 ? <p className="text-center py-10 text-muted-foreground">Chưa có đơn Robux.</p> : robux.map(renderRobux)}
           </TabsContent>
         </Tabs>
+        </div>
 
         <Dialog open={!!failTarget} onOpenChange={(o) => { if (!o) { setFailTarget(null); setReason(""); } }}>
           <DialogContent>

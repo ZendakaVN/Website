@@ -12,13 +12,10 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Coins, Sparkles, Lock, Search, Loader2, CheckCircle2, ChevronDown } from "lucide-react";
-
-interface OfficialPackage {
-  robux: number;
-  priceVnd: number;
-  badge?: string;
-}
+import { Coins, Sparkles, Lock, Search, Loader2, CheckCircle2, ChevronDown, ShieldCheck, Wallet, ArrowRight } from "lucide-react";
+import { OFFICIAL_PACKAGES, type OfficialPackage } from "@/data/robuxPackages";
+import { useVipTheme } from "@/context/VipThemeContext";
+import { VipEmptyState, VipPageHeader, VipPanel, VipStatusPill } from "@/components/vip/ui";
 
 interface RobloxUser {
   id: number;
@@ -26,20 +23,6 @@ interface RobloxUser {
   displayName: string;
   avatarUrl?: string | null;
 }
-
-const OFFICIAL_PACKAGES: OfficialPackage[] = [
-  { robux: 40, priceVnd: 20000 },
-  { robux: 55, priceVnd: 25000 },
-  { robux: 80, priceVnd: 30000 },
-  { robux: 145, priceVnd: 55000, badge: "Phổ biến" },
-  { robux: 300, priceVnd: 100000, badge: "HOT" },
-  { robux: 500, priceVnd: 150000 },
-  { robux: 1000, priceVnd: 290000},
-  { robux: 2000, priceVnd: 570000},
-  { robux: 5250, priceVnd: 1400000 },
-  { robux: 11000, priceVnd: 2800000 },
-  { robux: 24000, priceVnd: 5600000 },
-];
 
 const userSchema = z
   .string()
@@ -49,11 +32,12 @@ const userSchema = z
   .regex(/^@[A-Za-z0-9_]+$/, "Phải bắt đầu bằng @, theo sau là chữ, số hoặc _");
 
 export function RobuxShop() {
+  const { active: vip } = useVipTheme();
   const { user, profile, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [username, setUsername] = useState("");
-  const [picked, setPicked] = useState<OfficialPackage>(OFFICIAL_PACKAGES[5]); // Chọn gói 500 Robux làm mặc định
+  const [picked, setPicked] = useState<OfficialPackage>(OFFICIAL_PACKAGES[4]); // Chọn gói 500 Robux làm mặc định
   const [busy, setBusy] = useState(false);
   const [searching, setSearching] = useState(false);
   const [searchResults, setSearchResults] = useState<RobloxUser[]>([]);
@@ -199,6 +183,293 @@ export function RobuxShop() {
     }
   };
 
+  // ---------- Giao diện VIP: bố cục hai cột, chọn tài khoản + gói và phiếu thanh toán ----------
+  if (vip) {
+    return (
+      <section id="robux" className="vip-product vip-product-wide">
+        <div className="vip-product-inner">
+          <VipPageHeader
+            icon={Coins}
+            eyebrow="Robux chính hãng"
+            title={<>Mua <span className="vip-text-gold">Robux</span></>}
+            description="Nhận Robux trong vòng 24 giờ sau khi đặt. Tìm đúng tài khoản Roblox, chọn gói và xác nhận thanh toán."
+            actions={
+              <span className="vip-status-pill is-gold">
+                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> Kiểm tra tài khoản trước khi mua
+              </span>
+            }
+          />
+
+          <VipPanel>
+            <Tabs defaultValue="official" className="w-full">
+              <TabsList className="vip-seg">
+                <TabsTrigger value="official" className="vip-seg-btn">Robux chính hãng</TabsTrigger>
+                <TabsTrigger value="lau" className="vip-seg-btn">Robux 120h</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="official" className="mt-0">
+                <div className="vip-form-grid">
+                  <div className="vip-field-stack">
+                    <div className="vip-field-label">
+                      <span>Tài khoản Roblox nhận</span>
+                      <VipStatusPill tone={selectedUser ? "success" : "muted"}>
+                        {selectedUser ? "Đã chọn" : "Bước 1"}
+                      </VipStatusPill>
+                    </div>
+
+                    {selectedUser ? (
+                      <div className="vip-user-card is-selected">
+                        <div className="vip-user-avatar">
+                          {selectedUser.avatarUrl ? (
+                            <img src={selectedUser.avatarUrl} alt={selectedUser.displayName} />
+                          ) : (
+                            selectedUser.name.charAt(0).toUpperCase()
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="vip-user-name">{selectedUser.displayName}</div>
+                          <div className="vip-user-handle">@{selectedUser.name} · ID {selectedUser.id}</div>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedUser(null);
+                            setUsername("");
+                            setSearchResults([]);
+                          }}
+                          className="shrink-0"
+                        >
+                          Đổi tài khoản
+                        </Button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="vip-search-row">
+                          <Input
+                            id="rblxuser"
+                            aria-label="Tên đăng nhập Roblox"
+                            value={username}
+                            onChange={(e) => {
+                              let val = e.target.value;
+                              val = val.replace(/[^A-Za-z0-9_@]/g, "");
+                              const clean = val.replace(/@/g, "");
+                              if (clean.length > 0) {
+                                val = "@" + clean;
+                              } else {
+                                val = val.includes("@") ? "@" : "";
+                              }
+                              setUsername(val.slice(0, 21));
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") searchRobloxUser();
+                            }}
+                            placeholder="VD: @cnvksg"
+                            maxLength={21}
+                          />
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            aria-label="Tìm tài khoản Roblox"
+                            onClick={searchRobloxUser}
+                            disabled={searching}
+                            className="shrink-0 min-h-11 px-4"
+                          >
+                            {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                            <span className="ml-2 hidden sm:inline">Tìm</span>
+                          </Button>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Nhập tên đăng nhập Roblox (bắt đầu bằng @) để tìm đúng tài khoản nhận Robux.
+                        </p>
+
+                        {searchResults.length > 0 && (
+                          <div className="vip-search-results">
+                            <p className="text-[10px] text-warning/80 uppercase font-black px-2 tracking-wider">
+                              Kết quả tìm kiếm
+                            </p>
+                            {searchResults.map((u) => (
+                              <button
+                                key={u.id}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedUser(u);
+                                  setUsername(`@${u.name}`);
+                                  setSearchResults([]);
+                                }}
+                                className={`vip-user-card ${selectedUser?.id === u.id ? "is-selected" : ""}`}
+                              >
+                                <span className="vip-user-avatar">
+                                  {u.avatarUrl ? (
+                                    <img src={u.avatarUrl} alt={u.displayName} />
+                                  ) : (
+                                    u.name.charAt(0).toUpperCase()
+                                  )}
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="vip-user-name block">{u.displayName}</span>
+                                  <span className="vip-user-handle block">@{u.name}</span>
+                                </span>
+                                <CheckCircle2 className="w-4 h-4 text-warning shrink-0" aria-hidden="true" />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    )}
+
+                    <div className="vip-field-label mt-2">
+                      <span>Chế độ giao dịch</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className={`vip-amount-chip ${!withdrawMode ? "is-active" : ""}`}
+                        onClick={() => setWithdrawMode(false)}
+                      >
+                        Mua gói Robux
+                      </button>
+                      <button
+                        type="button"
+                        className={`vip-amount-chip ${withdrawMode ? "is-active" : ""}`}
+                        onClick={() => setWithdrawMode(true)}
+                      >
+                        Rút Robux về tài khoản
+                      </button>
+                    </div>
+
+                    {withdrawMode && (
+                      <div className="vip-summary-box">
+                        <div className="vip-field-label">
+                          <span>Số Robux muốn rút</span>
+                          <VipStatusPill tone="gold">Số dư: {profile?.robux_balance || 0} Robux</VipStatusPill>
+                        </div>
+                        <div className="relative">
+                          <Input
+                            type="number"
+                            min={0}
+                            value={withdrawAmount || ""}
+                            onChange={(e) => setWithdrawAmount(Math.max(0, parseInt(e.target.value) || 0))}
+                            className="h-14 text-xl font-display font-black pr-20"
+                            placeholder="VD: 500"
+                          />
+                          <div className="absolute right-4 top-1/2 -translate-y-1/2 font-bold text-warning/60">Robux</div>
+                        </div>
+                        <div className="vip-amount-chips">
+                          {[100, 500, 1000, 2000].map((v) => (
+                            <button
+                              key={v}
+                              type="button"
+                              className={`vip-amount-chip ${withdrawAmount === v ? "is-active" : ""}`}
+                              onClick={() => setWithdrawAmount(v)}
+                            >
+                              {v.toLocaleString()} Robux
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="vip-summary-box">
+                    {withdrawMode ? (
+                      <>
+                        <div className="vip-field-label">
+                          <span>Phiếu rút Robux</span>
+                          <Coins className="w-4 h-4 text-warning" aria-hidden="true" />
+                        </div>
+                        <div className="vip-receipt">
+                          <div className="vip-receipt-row">
+                            <span>Tài khoản nhận</span>
+                            <strong>{selectedUser ? `@${selectedUser.name}` : "Chưa chọn"}</strong>
+                          </div>
+                          <div className="vip-receipt-row">
+                            <span>Số Robux rút</span>
+                            <strong>{withdrawAmount.toLocaleString()} Robux</strong>
+                          </div>
+                          <div className="vip-receipt-total">
+                            <span>Số dư còn lại</span>
+                            <strong>{Math.max(0, (profile?.robux_balance || 0) - withdrawAmount).toLocaleString()}</strong>
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="vip-field-label">
+                          <span>Chọn gói Robux</span>
+                          <VipStatusPill tone="gold">Bước 2</VipStatusPill>
+                        </div>
+                        <div className="vip-package-grid">
+                          {OFFICIAL_PACKAGES.map((p) => (
+                            <button
+                              key={p.robux}
+                              type="button"
+                              onClick={() => setPicked(p)}
+                              className={`vip-package-card ${picked.robux === p.robux ? "is-active" : ""}`}
+                              aria-pressed={picked.robux === p.robux}
+                            >
+                              {p.badge && <span className="vip-package-badge">{p.badge}</span>}
+                              <Coins aria-hidden="true" />
+                              <span className="vip-package-robux">{p.robux.toLocaleString()} Robux</span>
+                              <span className="vip-package-price">{formatVND(p.priceVnd)}</span>
+                            </button>
+                          ))}
+                        </div>
+                        <div className="vip-receipt">
+                          <div className="vip-receipt-row">
+                            <span>Gói đã chọn</span>
+                            <strong>{picked.robux.toLocaleString()} Robux</strong>
+                          </div>
+                          <div className="vip-receipt-row">
+                            <span>Tài khoản nhận</span>
+                            <strong>{selectedUser ? `@${selectedUser.name}` : "Chưa chọn"}</strong>
+                          </div>
+                          <div className="vip-receipt-total">
+                            <span>Thanh toán</span>
+                            <strong>{formatVND(picked.priceVnd)}</strong>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    <Button
+                      onClick={buy}
+                      disabled={busy}
+                      className={`vip-btn w-full h-12 text-base ${withdrawMode ? "vip-btn-gold" : "vip-btn-gold"}`}
+                    >
+                      {withdrawMode ? <Wallet aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
+                      {busy
+                        ? "Đang xử lý..."
+                        : !user
+                        ? "Đăng nhập để tiếp tục"
+                        : withdrawMode
+                        ? `RÚT NGAY ${withdrawAmount.toLocaleString()} ROBUX`
+                        : `Đặt mua ${picked.robux} Robux — ${formatVND(picked.priceVnd)}`}
+                      <ArrowRight aria-hidden="true" />
+                    </Button>
+                    <p className="text-[11px] text-muted-foreground text-center">
+                      {withdrawMode
+                        ? "Robux sẽ được chuyển về tài khoản Roblox đã chọn sau khi hệ thống xử lý."
+                        : "Số dư ví được trừ khi đặt đơn. Robux về tài khoản trong vòng 24 giờ."}
+                    </p>
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="lau" className="mt-0">
+                <VipEmptyState
+                  icon={Lock}
+                  title="Hiện chưa có"
+                  description="Mục Robux 120h đang được cập nhật. Vui lòng quay lại sau."
+                />
+              </TabsContent>
+            </Tabs>
+          </VipPanel>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section id="robux" className="container mx-auto px-4 py-10 sm:py-14">
       <div className="text-center mb-8">
@@ -272,7 +543,8 @@ export function RobuxShop() {
                       />
                       {/* CheckCircle2 is not needed here as it indicates a selected user, which would hide this input */}
                     </div>
-                    <Button 
+                    <Button
+                      aria-label="Tìm tài khoản Roblox" 
                       type="button" 
                       variant="secondary" 
                       onClick={searchRobloxUser}
@@ -347,8 +619,8 @@ export function RobuxShop() {
               <>
                 <Label className="mb-3 block">Chọn gói</Label>
 
-                {/* Mobile Selector Trigger (Hiện trên Mobile, ẩn trên Desktop) */}
-                <div className="sm:hidden mb-6">
+                {/* Bộ chọn gói kiểu điện thoại: hiện khi cửa sổ nhỏ hơn 1024px, kể cả thu nhỏ trên máy tính */}
+                <div className="lg:hidden mb-6">
                   <Dialog open={packageDialogOpen} onOpenChange={setPackageDialogOpen}>
                     <DialogTrigger asChild>
                       <button className="w-full p-4 rounded-xl text-left border-2 border-primary bg-secondary/40 flex items-center justify-between group transition-all">
@@ -409,8 +681,8 @@ export function RobuxShop() {
                   </Dialog>
                 </div>
 
-                {/* Desktop Grid (Ẩn trên Mobile, hiện từ sm trở lên) */}
-                <div className="hidden sm:grid grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
+                {/* Lưới gói trên máy tính: chỉ hiện khi cửa sổ từ 1024px trở lên */}
+                <div className="hidden lg:grid grid-cols-3 gap-3 mb-6">
                   {OFFICIAL_PACKAGES.map((p) => (
                     <button
                       key={p.robux}
